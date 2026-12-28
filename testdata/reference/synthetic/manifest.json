@@ -1,0 +1,20 @@
+[
+ {
+  "name": "synthetic",
+  "mel": {
+   "file": "synthetic.mel.f32",
+   "shape": [
+    1876,
+    96
+   ]
+  },
+  "embeddings": {
+   "file": "synthetic.embeddings.f32",
+   "shape": [
+    29,
+    1280
+   ]
+  },
+  "wav": "synthetic.wav"
+ }
+]

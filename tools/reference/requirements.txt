@@ -1,0 +1,6 @@
+# Python 3.14. Essentia has no TensorFlow build for Apple Silicon, so the
+# embeddings come from the official ONNX model instead.
+essentia==2.1b6.dev1438
+numpy==2.5.5
+# Keep equal to the ONNX Runtime version in tools/fetch/main.go.
+onnxruntime==1.31.0

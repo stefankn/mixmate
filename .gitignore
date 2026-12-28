@@ -1,0 +1,10 @@
+.DS_Store
+.claude/settings.local.json
+# Music and anything derived from it stays on this computer.
+/testdata/tracks/
+/testdata/reference/local/
+# Downloaded by `go run ./tools/fetch`.
+/assets/models/
+/assets/onnxruntime/
+/tools/reference/.venv/
+__pycache__/
