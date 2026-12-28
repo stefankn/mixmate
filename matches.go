@@ -56,6 +56,7 @@ type Options struct {
 	Tempo     float64 `json:"tempo"`
 	Energy    float64 `json:"energy"`
 	BlendOnly bool    `json:"blendOnly"` // leave out tempo changes
+	HideHelp  bool    `json:"hideHelp"`  // the explanation of the sliders is collapsed
 }
 
 const (

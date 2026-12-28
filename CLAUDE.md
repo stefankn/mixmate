@@ -72,6 +72,8 @@ tools/reference/.venv/bin/python tools/reference/features.py    # tempo, key
   generated `frontend/icons.js` is committed. Buttons keep their text, except in
   match rows in a small window. `frontend/lucide-license.txt` must ship with the
   app; credit Lucide in the About screen of step 4 too.
+- **The header shows the full folder path**, at Stefan's request. It is the one
+  exception to the plan's rule of showing no file paths.
 - **One `State` for the whole interface.** The backend only signals that something
   changed, and the page then asks for `State` at most twice a second.
 - **The app keeps its own database** in the user's app data folder, under

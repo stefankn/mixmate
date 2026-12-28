@@ -115,6 +115,7 @@ function drawOptions() {
     s.parentElement.querySelector("output").textContent = Math.round(total ? weight / total * 100 : 0) + "%";
   }
   $("blend-only").checked = options.blendOnly;
+  $("help").open = !options.hideHelp;
 }
 
 let saving = 0;
@@ -133,9 +134,17 @@ $("options").addEventListener("input", e => {
   optionsChanged();
 });
 $("reset").addEventListener("click", async () => {
-  options = await app().DefaultOptions();
+  options = { ...await app().DefaultOptions(), hideHelp: options.hideHelp };
   optionsChanged();
 });
+
+// The explanation stays open or collapsed, also after a restart.
+$("help").addEventListener("toggle", () => {
+  if (!options || options.hideHelp === !$("help").open) return; // not changed by the user
+  options.hideHelp = !$("help").open;
+  app().SetOptions(options);
+});
+
 $("back").addEventListener("click", goBack);
 $("chosen-play").addEventListener("click", () => playTracks([chosen], 0));
 $("chosen-reveal").addEventListener("click", () => app().Reveal(chosen.path).catch(() => {}));

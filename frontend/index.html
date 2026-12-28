@@ -17,7 +17,10 @@
   <header class="flex items-center gap-2 px-5 py-4">
     <div class="min-w-0 flex-1">
       <h1 id="name" class="truncate text-xl font-bold"></h1>
-      <p id="summary" class="text-base-content/70"></p>
+      <p class="flex gap-3 text-base-content/70">
+        <span id="folder" class="truncate select-text"></span>
+        <span id="summary" class="shrink-0"></span>
+      </p>
     </div>
     <button class="btn btn-sm" data-icon="refresh-cw" data-do="Scan" id="scan">Check for new music</button>
     <button class="btn btn-sm" data-icon="folder-open" data-do="ChooseFolder">Change folder</button>
@@ -73,12 +76,28 @@
   </section>
 
   <div class="scroll flex-1 overflow-auto">
+    <details id="help" class="group m-5 rounded-box bg-info/10 px-4 py-3" open>
+      <summary class="flex list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden" data-icon="info">
+        <span class="flex-1">How the sliders work</span>
+        <span class="transition-transform group-open:rotate-180" data-icon="chevron-down"></span>
+      </summary>
+      <div class="mt-2 space-y-2">
+        <p>Each match gets a score for four things. The sliders set how much each one counts, and the list is sorted again as you drag. At 0% it doesn't count at all.</p>
+        <dl class="grid gap-x-6 gap-y-1 md:grid-cols-2">
+          <div><dt class="inline font-semibold">Sound:</dt> <dd class="inline">how alike the tracks sound, such as their style and instruments.</dd></div>
+          <div><dt class="inline font-semibold">Key:</dt> <dd class="inline">how well the keys go together, so melodies don't clash.</dd></div>
+          <div><dt class="inline font-semibold">Tempo:</dt> <dd class="inline">how little you need to speed up or slow down.</dd></div>
+          <div><dt class="inline font-semibold">Energy:</dt> <dd class="inline">how close they are in loudness, brightness and rhythm.</dd></div>
+        </dl>
+        <p>The bars next to each match show its four scores. A longer bar is a better fit.</p>
+      </div>
+    </details>
     <ol id="list"></ol>
     <p id="no-matches" class="px-5 py-8 text-center text-base-content/70" hidden></p>
   </div>
 </div>
 
-<section id="player" class="flex items-center gap-4 border-t border-base-300 bg-base-200 px-5 py-3" aria-label="Player" hidden>
+<section id="player" class="flex items-center gap-4 border-t border-base-300 bg-base-200 px-5 py-5 md:gap-6" aria-label="Player" hidden>
   <button id="toggle" class="btn btn-primary btn-sm w-24">Play</button>
   <div id="sides" class="join min-w-0 flex-2" role="group" aria-label="Switch between the two tracks">
     <button class="btn btn-sm join-item block min-w-0 flex-1 truncate aria-pressed:btn-primary" data-side="0"></button>

@@ -140,7 +140,8 @@ func TestFolderProblems(t *testing.T) {
 }
 
 func TestMatches(t *testing.T) {
-	a := newApp(t, filepath.Join(t.TempDir(), "library.db"), func(f store.File) (store.Track, error) {
+	database := filepath.Join(t.TempDir(), "library.db")
+	a := newApp(t, database, func(f store.File) (store.Track, error) {
 		tr, _ := measure(f)
 		switch name := filepath.Base(f.Path); name {
 		case "near.mp3":
@@ -176,7 +177,7 @@ func TestMatches(t *testing.T) {
 	if o.Sound != 0.45 {
 		t.Errorf("default options: %+v", o)
 	}
-	o.Tempo, o.BlendOnly = 0, true
+	o.Tempo, o.BlendOnly, o.HideHelp = 0, true, true
 	if err := a.SetOptions(o); err != nil {
 		t.Fatal(err)
 	}
@@ -207,5 +208,10 @@ func TestMatches(t *testing.T) {
 	}
 	if w := get(outside); w.Code != 404 {
 		t.Errorf("served a file outside the library: %d", w.Code)
+	}
+
+	a.close()
+	if got := newApp(t, database, measure).Options(); got != o {
+		t.Errorf("after a restart: got %+v, want %+v", got, o)
 	}
 }

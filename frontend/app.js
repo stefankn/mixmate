@@ -118,7 +118,7 @@ function show(s) {
   $("welcome").hidden = s.folder !== "";
   $("library").hidden = s.folder === "" || matchesOpen();
   $("name").textContent = s.name;
-  $("name").title = s.folder;
+  $("folder").textContent = $("folder").title = s.folder;
   $("summary").textContent = s.tracks.length ? plural(s.tracks.length, "track", "tracks") + " ready" : "";
 
   $("scan").hidden = s.busy || s.halted;
