@@ -74,7 +74,7 @@ tools/reference/.venv/bin/python tools/reference/features.py    # tempo, key
   app; credit Lucide in the About screen of step 4 too.
 - **The header shows the full folder path**, at Stefan's request. It is the one
   exception to the plan's rule of showing no file paths.
-- **Dutch is the default language, English the other**, chosen by Stefan. All text
+- **English is the default language, Dutch the other**, chosen by Stefan. All text
   is in `frontend/texts.js`, in both languages; HTML refers to it with
   `data-text`, `data-label` and `data-title`, JavaScript with `text("name")`. Go
   sends codes and numbers, never sentences; only the title of the folder dialog is

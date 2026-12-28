@@ -77,7 +77,7 @@ var folderTitles = map[string]string{
 	"en": "Choose your music folder",
 }
 
-const defaultLanguage = "nl"
+const defaultLanguage = "en"
 
 func (a *App) open(database string) {
 	s, err := store.Open(database)

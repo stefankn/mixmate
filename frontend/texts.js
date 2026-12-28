@@ -184,13 +184,13 @@ let language = ""; // set by the first State
 
 // text returns a text in the current language.
 function text(name, ...values) {
-  const found = texts[language || "nl"][name];
+  const found = texts[language || "en"][name];
   return typeof found === "function" ? found(...values) : found;
 }
 
 // number writes a number as the language does: 104,0 in Dutch, 104.0 in English.
 function number(n, decimals = 0) {
-  return n.toLocaleString(language || "nl", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return n.toLocaleString(language || "en", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
 const count = (n, one, many) => number(n) + " " + (n === 1 ? one : many);

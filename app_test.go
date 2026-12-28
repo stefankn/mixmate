@@ -219,23 +219,23 @@ func TestMatches(t *testing.T) {
 func TestLanguage(t *testing.T) {
 	database := filepath.Join(t.TempDir(), "library.db")
 	a := newApp(t, database, measure)
-	if got := a.State().Language; got != "nl" {
+	if got := a.State().Language; got != "en" {
 		t.Errorf("default language is %q", got)
 	}
 	if err := a.SetLanguage("fr"); err == nil {
 		t.Error("accepted an unknown language")
 	}
-	if err := a.SetLanguage("en"); err != nil {
+	if err := a.SetLanguage("nl"); err != nil {
 		t.Fatal(err)
 	}
 	var title string
 	a.pick = func(s string) (string, error) { title = s; return "", nil }
 	a.ChooseFolder()
-	if title != "Choose your music folder" {
+	if title != "Kies je muziekmap" {
 		t.Errorf("dialog title is %q", title)
 	}
 	a.close()
-	if got := newApp(t, database, measure).State().Language; got != "en" {
+	if got := newApp(t, database, measure).State().Language; got != "nl" {
 		t.Errorf("language after a restart is %q", got)
 	}
 }
