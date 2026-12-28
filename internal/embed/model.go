@@ -5,12 +5,16 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"runtime"
 	"sync"
 
 	ort "github.com/yalue/onnxruntime_go"
 )
 
 const (
+	// ModelName identifies stored embeddings; the file is ModelName + ".onnx".
+	ModelName = "discogs-effnet-bsdynamic-1"
+
 	// Dim is the length of an embedding.
 	Dim = 1280
 
@@ -33,6 +37,18 @@ var (
 // Model runs Discogs-EffNet.
 type Model struct {
 	session *ort.DynamicAdvancedSession
+}
+
+// RuntimeFile is where tools/fetch puts ONNX Runtime for this system, relative
+// to the assets folder. It is empty if the system is not supported.
+func RuntimeFile() string {
+	switch runtime.GOOS + "/" + runtime.GOARCH {
+	case "darwin/arm64":
+		return "onnxruntime/darwin-arm64/libonnxruntime.dylib"
+	case "windows/amd64":
+		return "onnxruntime/windows-amd64/onnxruntime.dll"
+	}
+	return ""
 }
 
 // Load starts ONNX Runtime from the shared library at libPath and opens the
@@ -106,6 +122,14 @@ func (m *Model) run(input []float32, n int) ([]float32, error) {
 		return nil, fmt.Errorf("run model: %w", err)
 	}
 	return output, nil
+}
+
+// Between returns the patches that lie within start and end, in seconds.
+func Between(patches [][]float32, start, end float64) [][]float32 {
+	const length = float64(patchFrames*hopSize) / SampleRate
+	from := min(max(int(math.Ceil(start/PatchSeconds)), 0), len(patches))
+	to := min(max(int(math.Floor((end-length)/PatchSeconds))+1, from), len(patches))
+	return patches[from:to]
 }
 
 // Average combines patches into one embedding of length 1, so the cosine

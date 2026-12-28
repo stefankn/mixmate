@@ -1,0 +1,155 @@
+// Package match ranks the tracks that could follow or blend with another.
+package match
+
+import (
+	"fmt"
+	"math"
+	"sort"
+
+	"github.com/stefankn/mixmate/internal/embed"
+	"github.com/stefankn/mixmate/internal/features"
+)
+
+// Item is a track or section to compare.
+type Item struct {
+	features.Summary
+	Embedding []float32
+}
+
+// Weights say how much each part counts. They need not add up to 1.
+type Weights struct{ Sound, Key, Tempo, Energy float64 }
+
+// DefaultWeights is a starting point, to be tuned by ear.
+var DefaultWeights = Weights{Sound: 0.45, Key: 0.25, Tempo: 0.15, Energy: 0.15}
+
+// Match is one candidate. Scores run from 0 to 1.
+type Match struct {
+	Index                     int // position in the library
+	Score                     float64
+	Sound, Key, Tempo, Energy float64
+	Similarity                float64 // cosine; not a percentage
+	Stretch                   float64 // 0.05 is 5%
+	from, to                  float64 // tempos
+	factor                    float64 // the candidate counts at this multiple of its tempo
+	Shift                     int     // semitones to move the candidate for the key score
+}
+
+// easyStretch is the most that is described as a blend. It does not affect the
+// score and never hides a match: tempo changes at a transition are normal.
+const easyStretch = 0.08
+
+// Transition describes how the tempos meet.
+func (m Match) Transition() string {
+	if m.from == 0 || m.to == 0 {
+		return "tempo unknown"
+	}
+	at := ""
+	switch m.factor {
+	case 0.5:
+		at = fmt.Sprintf(" (half of %.1f)", m.to)
+	case 2:
+		at = fmt.Sprintf(" (double of %.1f)", m.to)
+	}
+	kind := "tempo change"
+	if m.Stretch <= easyStretch {
+		kind = "blend"
+	}
+	return fmt.Sprintf("%s, %.0f%%: %.1f to %.1f BPM%s", kind, 100*m.Stretch, m.from, m.to*m.factor, at)
+}
+
+// Rank scores every other item in the library against item query, best first.
+func Rank(library []Item, query int, w Weights) []Match {
+	summaries := make([]features.Summary, len(library))
+	for i, it := range library {
+		summaries[i] = it.Summary
+	}
+	energy := features.Energy(summaries)
+
+	q := library[query]
+	var out []Match
+	var similarity []float64
+	for i, it := range library {
+		if i == query {
+			continue
+		}
+		m := Match{Index: i, Similarity: embed.Dot(q.Embedding, it.Embedding), from: q.Tempo, to: it.Tempo}
+		m.Tempo, m.Stretch, m.factor = tempoScore(q.Tempo, it.Tempo)
+		m.Key, m.Shift = keyScore(q.Summary, it.Summary)
+		m.Energy = 1 - math.Abs(energy[query]-energy[i])
+		out = append(out, m)
+		similarity = append(similarity, m.Similarity)
+	}
+	total := w.Sound + w.Key + w.Tempo + w.Energy
+	for i, r := range features.Ranks(similarity) {
+		m := &out[i]
+		m.Sound = r
+		if total > 0 {
+			m.Score = (w.Sound*m.Sound + w.Key*m.Key + w.Tempo*m.Tempo + w.Energy*m.Energy) / total
+		}
+	}
+	sort.SliceStable(out, func(a, b int) bool { return out[a].Score > out[b].Score })
+	return out
+}
+
+// tempoScore uses the smallest stretch at normal, half or double tempo. The
+// score falls smoothly: 0.78 at 8%, 0.44 at 17% and 0.25 at 26%.
+func tempoScore(a, b float64) (score, stretch, factor float64) {
+	if a == 0 || b == 0 {
+		return 0.5, 0, 1
+	}
+	stretch = math.Inf(1)
+	for _, f := range []float64{1, 0.5, 2} {
+		r := b * f / a
+		if d := math.Max(r, 1/r) - 1; d < stretch {
+			stretch, factor = d, f
+		}
+	}
+	x := stretch / 0.15
+	return 1 / (1 + x*x), stretch, factor
+}
+
+// Score by number of steps on the Camelot wheel.
+var keySteps = [...]float64{1, 0.8, 0.5, 0.25, 0.1, 0, 0, 0}
+
+const (
+	// shiftPenalty is the cost of moving one track by a semitone.
+	shiftPenalty = 0.15
+	// A shift must gain at least this much after the penalty to be worth it.
+	shiftGain = 0.1
+	// Below this confidence a shift would be a guess, so none is tried.
+	shiftSure = 0.2
+)
+
+// keyScore also tries the candidate one semitone up and down. An uncertain key
+// moves the score towards neutral, so key alone never rules a track out.
+func keyScore(a, b features.Summary) (score float64, shift int) {
+	score = keySteps[wheelSteps(a.Key, b.Key)]
+	sure := math.Min(a.KeyConfidence, b.KeyConfidence)
+	best := score + shiftGain
+	for _, s := range []int{1, -1} {
+		if sure < shiftSure {
+			break
+		}
+		moved := features.Key{Tonic: (b.Key.Tonic + s + 12) % 12, Minor: b.Key.Minor}
+		if v := keySteps[wheelSteps(a.Key, moved)] - shiftPenalty; v >= best {
+			best, score, shift = v, v, s
+		}
+	}
+	return sure*score + (1-sure)*0.5, shift
+}
+
+// wheelSteps counts steps around the wheel, plus one between major and minor.
+func wheelSteps(a, b features.Key) int {
+	number := func(k features.Key) int {
+		if k.Minor {
+			return (k.Tonic + 3) * 7 % 12
+		}
+		return k.Tonic * 7 % 12
+	}
+	d := (number(a) - number(b) + 12) % 12
+	d = min(d, 12-d)
+	if a.Minor != b.Minor {
+		d++
+	}
+	return d
+}

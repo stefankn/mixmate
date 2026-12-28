@@ -1,0 +1,95 @@
+# Mixmate
+
+A Go desktop app that analyses a local music folder and shows which tracks fit
+together in a megamix. Mixing itself stays in Ableton. It is for Stefan and
+friends, not for sale.
+
+The full plan, with six build steps, is a private document:
+https://claude.ai/artifact/NMXt3wVdpuDSbHfY269PCb. Work through the steps in
+order and stop after each one so Stefan can check the result. Record decisions
+and findings here; keep the plan in line with them.
+
+## Status (28 December 2026)
+
+- Step 1, prove the model in Go: done, on macOS and Windows.
+- Step 2, find good matches: tempo, key, energy, storage and scoring work.
+  Still to do: compare the style model with the relationship model, and test
+  on about 50 tracks with more known pairs.
+
+## Commands
+
+```
+go run ./tools/fetch                       # download the model and ONNX Runtime
+go test ./...
+go run ./cmd/analyze testdata/tracks       # analyse and print the top 10 per track
+go run ./cmd/analyze -pairs testdata/pairs.txt testdata/tracks   # ranks of known pairs
+```
+
+Reference values from Essentia (developer tool only, needs Python 3.14):
+
+```
+uv venv --python 3.14 tools/reference/.venv
+uv pip install --python tools/reference/.venv/bin/python -r tools/reference/requirements.txt
+tools/reference/.venv/bin/python tools/reference/reference.py   # spectrograms, embeddings
+tools/reference/.venv/bin/python tools/reference/features.py    # tempo, key
+```
+
+## Rules
+
+- Raise `AnalysisVersion` in `internal/library` when a change alters stored
+  results. Scoring happens on demand and does not need it.
+- After making changes, end the reply with a commit message that covers everything
+  uncommitted. Stefan commits; do not commit or push unless asked.
+- Never write to music files, and never commit music or anything made from it
+  (`testdata/tracks`, `testdata/reference/local`). No audio leaves the computer.
+- The packages in `internal/` must not depend on the interface.
+- A damaged file is recorded and skipped; it never stops a scan.
+- `onnxruntime_go`, the library in `tools/fetch` and the Python package must use
+  the same ONNX Runtime version. Now: wrapper v1.38.1 with runtime 1.31.0.
+- Cosine similarity is not a percentage. Show ranks instead.
+
+## Decisions
+
+- **Tempo never hides a match.** The plan had a hard limit of 8% stretch.
+  Stefan often changes tempo at the transition, and both first known pairs need
+  more: 17% and 26%. The tempo score now falls gradually, and 8% only separates
+  "blend" from "tempo change" in the output. An optional limit, off by default,
+  can come with the sliders in step 3.
+- **Own resampler** (`internal/audio/resample.go`). beep's only interpolates, so
+  treble folds back into the audio.
+- **go-mp3 directly for MP3.** beep uses the same decoder but reads one sample
+  at a time, which is slow.
+- **Reference embeddings come from the ONNX model.** Essentia with TensorFlow
+  has no Apple Silicon build, so the original TensorFlow model is untested.
+- **ONNX Runtime telemetry is switched off** at startup.
+- **An uncertain key counts as neutral.** The score moves to 0.5 as confidence
+  drops, using the less certain of the two tracks.
+- **A semitone shift** is only suggested if it clearly improves the key score and
+  both keys have a confidence of at least 0.2.
+- **Sections** are 30-second windows every 15 seconds until step 5. They are
+  stored, but matching uses whole tracks for now.
+
+## Findings
+
+- **The model is sensitive to treble roll-off.** A sharper filter than
+  Essentia's dropped similarity to 0.98 in places. The resampler copies
+  Essentia's filter, measured with impulses. Do not "improve" it.
+- **Confirmed spectrogram settings** (open points in the plan): power spectrum,
+  symmetric Hann window, first frame centred on sample zero, lowest band 0 Hz.
+- **ONNX names** differ from the TensorFlow ones: input `melspectrogram`,
+  outputs `activations` and `embeddings`.
+- **Accuracy against the reference:** 1.000000 on identical 16 kHz audio, at
+  least 0.997 on full MP3s and 0.9999 on WAV and FLAC.
+- **Tempo** agrees with Essentia within 0.1 BPM on seven of eight tracks. The
+  eighth, Sita - Happy, is 80 here and 162 or 80 in Essentia.
+- **Key is the weakest measurement.** Six of eight tracks agree with at least
+  one of three Essentia templates. Confidence is not calibrated yet.
+- **Pitch profiles can lean towards some notes.** High octaves hold more peaks
+  per note, so an abrupt upper limit made every song look like G. `pitchWeight`
+  prevents this and `TestNoiseFavoursNoNote` guards it.
+- **Eight tracks are too few to judge matches or tune weights.** Every other
+  track is in the top 10.
+
+## Known good pairs
+
+In `testdata/pairs.txt`, confirmed by Stefan. Add new ones there.

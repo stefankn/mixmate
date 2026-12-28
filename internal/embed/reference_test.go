@@ -6,7 +6,6 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"runtime"
 	"sync"
 	"testing"
 	"time"
@@ -79,15 +78,11 @@ func (e entry) read(t *testing.T, a array) [][]float32 {
 
 func loadModel(t *testing.T) *Model {
 	t.Helper()
-	lib := map[string]string{
-		"darwin/arm64":  "darwin-arm64/libonnxruntime.dylib",
-		"windows/amd64": "windows-amd64/onnxruntime.dll",
-	}[runtime.GOOS+"/"+runtime.GOARCH]
-	lib, err := filepath.Abs(filepath.Join(root, "assets/onnxruntime", lib))
+	lib, err := filepath.Abs(filepath.Join(root, "assets", RuntimeFile()))
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := Load(lib, filepath.Join(root, "assets/models/discogs-effnet-bsdynamic-1.onnx"))
+	m, err := Load(lib, filepath.Join(root, "assets/models", ModelName+".onnx"))
 	if err != nil {
 		t.Fatalf("%v (run: go run ./tools/fetch)", err)
 	}
@@ -206,5 +201,20 @@ func TestTracks(t *testing.T) {
 func TestTooShort(t *testing.T) {
 	if _, err := loadModel(t).Patches(make([]float32, SampleRate)); err != ErrTooShort {
 		t.Errorf("got %v, want ErrTooShort", err)
+	}
+}
+
+func TestBetween(t *testing.T) {
+	patches := make([][]float32, 60)
+	for i := range patches {
+		patches[i] = []float32{float32(i)}
+	}
+	got := Between(patches, 15, 45)
+	first, last := float64(got[0][0])*PatchSeconds, float64(got[len(got)-1][0])*PatchSeconds+2.048
+	if first < 15 || first > 16 || last > 45 || last < 44 {
+		t.Errorf("patches cover %.2f to %.2f seconds", first, last)
+	}
+	if n := len(Between(patches, 100, 130)); n != 0 {
+		t.Errorf("got %d patches past the end", n)
 	}
 }

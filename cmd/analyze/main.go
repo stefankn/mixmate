@@ -1,0 +1,175 @@
+// Command analyze is a developer tool that analyses the music in a folder and
+// prints the best matches for each track. Run it from the project root:
+//
+//	go run ./cmd/analyze testdata/tracks
+//	go run ./cmd/analyze -pairs testdata/pairs.txt testdata/tracks
+package main
+
+import (
+	"bufio"
+	"context"
+	"flag"
+	"fmt"
+	"log"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"text/tabwriter"
+
+	"github.com/stefankn/mixmate/internal/embed"
+	"github.com/stefankn/mixmate/internal/features"
+	"github.com/stefankn/mixmate/internal/library"
+	"github.com/stefankn/mixmate/internal/match"
+	"github.com/stefankn/mixmate/internal/store"
+)
+
+func main() {
+	log.SetFlags(0)
+	db := flag.String("db", ".mixmate/library.db", "database file")
+	assets := flag.String("assets", "assets", "folder filled by tools/fetch")
+	top := flag.Int("top", 10, "matches to print per track")
+	pairs := flag.String("pairs", "", "file with known good pairs, to print their ranks")
+	w := match.DefaultWeights
+	flag.Float64Var(&w.Sound, "sound", w.Sound, "weight of sound")
+	flag.Float64Var(&w.Key, "key", w.Key, "weight of key")
+	flag.Float64Var(&w.Tempo, "tempo", w.Tempo, "weight of tempo")
+	flag.Float64Var(&w.Energy, "energy", w.Energy, "weight of energy")
+	flag.Parse()
+	if flag.NArg() != 1 {
+		log.Fatal("usage: analyze [options] <music folder>")
+	}
+	if err := run(flag.Arg(0), *db, *assets, *pairs, *top, w); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run(folder, db, assets, pairs string, top int, w match.Weights) error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+
+	files, err := library.Files(folder)
+	if err != nil {
+		return err
+	}
+	s, err := store.Open(db)
+	if err != nil {
+		return err
+	}
+	defer s.Close()
+	runtimeFile, err := filepath.Abs(filepath.Join(assets, embed.RuntimeFile()))
+	if err != nil {
+		return err
+	}
+	model, err := embed.Load(runtimeFile, filepath.Join(assets, "models", embed.ModelName+".onnx"))
+	if err != nil {
+		return fmt.Errorf("%w (run: go run ./tools/fetch)", err)
+	}
+	defer model.Close()
+	err = library.Update(ctx, s, files, library.WithModel(model), func(path string, done, total int, err error) {
+		status := "analysed"
+		if err != nil {
+			status = "skipped (" + err.Error() + ")"
+		}
+		log.Printf("%d/%d %s %s", done, total, status, filepath.Base(path))
+	})
+	if err != nil {
+		return err
+	}
+
+	stored, err := s.Tracks(embed.ModelName)
+	if err != nil {
+		return err
+	}
+	// The database can also hold other folders and deleted files.
+	present := map[string]bool{}
+	for _, f := range files {
+		present[f.Path] = true
+	}
+	var (
+		tracks    []store.Track
+		items     []match.Item
+		summaries []features.Summary
+	)
+	for _, t := range stored {
+		if present[t.Path] && t.Error == "" {
+			tracks = append(tracks, t)
+			items = append(items, match.Item{Summary: t.Whole.Summary, Embedding: t.Whole.Embedding})
+			summaries = append(summaries, t.Whole.Summary)
+		}
+	}
+
+	energy := features.Energy(summaries)
+	out := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+	defer out.Flush()
+	fmt.Fprintln(out, "TRACK\tBPM\tSURE\tKEY\tCODE\tSURE\tENERGY")
+	for i, t := range tracks {
+		m := t.Whole
+		fmt.Fprintf(out, "%s\t%.1f\t%.2f\t%s\t%s\t%.2f\t%.2f\n", name(t), m.Tempo, m.TempoConfidence,
+			m.Key, m.Key.Camelot(), m.KeyConfidence, energy[i])
+	}
+	if pairs != "" {
+		return printPairs(out, pairs, tracks, items, w)
+	}
+	for i, t := range tracks {
+		fmt.Fprintf(out, "\n%s\n#\tMATCH\tSCORE\tSOUND\tKEY\tTEMPO\tENERGY\tHOW\n", name(t))
+		for n, m := range match.Rank(items, i, w) {
+			if n == top {
+				break
+			}
+			fmt.Fprintf(out, "%d\t%s\t%s\n", n+1, name(tracks[m.Index]), details(m))
+		}
+	}
+	return nil
+}
+
+func name(t store.Track) string {
+	if t.Artist == "" {
+		return t.Title
+	}
+	return t.Artist + " - " + t.Title
+}
+
+func details(m match.Match) string {
+	how := m.Transition()
+	if m.Shift != 0 {
+		how += fmt.Sprintf(", shift %+d semitone", m.Shift)
+	}
+	return fmt.Sprintf("%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%s", m.Score, m.Sound, m.Key, m.Tempo, m.Energy, how)
+}
+
+// printPairs shows how high each track of a known pair ranks for the other.
+func printPairs(out *tabwriter.Writer, path string, tracks []store.Track, items []match.Item, w match.Weights) error {
+	index := map[string]int{}
+	for i, t := range tracks {
+		index[filepath.Base(t.Path)] = i
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	fmt.Fprintln(out, "\nKNOWN PAIR\tRANK\tSCORE\tSOUND\tKEY\tTEMPO\tENERGY\tHOW")
+	lines := bufio.NewScanner(f)
+	for lines.Scan() {
+		left, right, ok := strings.Cut(lines.Text(), "|")
+		if !ok {
+			continue
+		}
+		a, okA := index[strings.TrimSpace(left)]
+		b, okB := index[strings.TrimSpace(right)]
+		if !okA || !okB {
+			fmt.Fprintf(out, "not in this folder: %s\n", lines.Text())
+			continue
+		}
+		for _, p := range [][2]int{{a, b}, {b, a}} {
+			ranked := match.Rank(items, p[0], w)
+			for n, m := range ranked {
+				if m.Index == p[1] {
+					fmt.Fprintf(out, "%s > %s\t%d of %d\t%s\n", tracks[p[0]].Title, tracks[p[1]].Title, n+1, len(ranked), details(m))
+				}
+			}
+		}
+	}
+	return lines.Err()
+}

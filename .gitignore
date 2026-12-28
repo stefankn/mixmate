@@ -8,3 +8,5 @@
 /assets/onnxruntime/
 /tools/reference/.venv/
 __pycache__/
+# Results of `go run ./cmd/analyze`.
+/.mixmate/

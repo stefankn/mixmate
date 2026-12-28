@@ -1,0 +1,275 @@
+// Package store keeps analysis results in one SQLite file.
+package store
+
+import (
+	"database/sql"
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"math"
+	"net/url"
+	"os"
+	"path/filepath"
+
+	_ "modernc.org/sqlite"
+
+	"github.com/stefankn/mixmate/internal/features"
+	"github.com/stefankn/mixmate/internal/section"
+)
+
+const schemaVersion = 1
+
+const schema = `
+CREATE TABLE tracks (
+	id       INTEGER PRIMARY KEY,
+	path     TEXT NOT NULL UNIQUE,
+	size     INTEGER NOT NULL,
+	modified INTEGER NOT NULL, -- Unix nanoseconds
+	version  INTEGER NOT NULL, -- of the analysis
+	title    TEXT NOT NULL,
+	artist   TEXT NOT NULL,
+	duration REAL NOT NULL,
+	error    TEXT NOT NULL     -- empty if the analysis succeeded
+);
+CREATE TABLE sections (
+	id               INTEGER PRIMARY KEY,
+	track            INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+	whole            INTEGER NOT NULL, -- 1 for the row that covers the full track
+	start            REAL NOT NULL,
+	end              REAL NOT NULL,
+	tempo            REAL NOT NULL,
+	tempo_confidence REAL NOT NULL,
+	key_tonic        INTEGER NOT NULL,
+	key_minor        INTEGER NOT NULL,
+	key_confidence   REAL NOT NULL,
+	loudness         REAL NOT NULL,
+	brightness       REAL NOT NULL,
+	onsets           REAL NOT NULL
+);
+CREATE INDEX sections_track ON sections(track);
+CREATE TABLE embeddings (
+	section INTEGER NOT NULL REFERENCES sections(id) ON DELETE CASCADE,
+	model   TEXT NOT NULL,
+	vector  BLOB NOT NULL, -- little-endian float32
+	PRIMARY KEY (section, model)
+);`
+
+// File identifies one version of a music file.
+type File struct {
+	Path     string
+	Size     int64
+	Modified int64
+}
+
+// Section is a measured part of a track.
+type Section struct {
+	section.Span
+	features.Summary
+	Embedding []float32
+}
+
+// Track is an analysed file. If Error is set, there are no measurements.
+type Track struct {
+	File
+	Version       int
+	Title, Artist string
+	Duration      float64
+	Error         string
+	Whole         Section
+	Sections      []Section
+}
+
+// Store is safe for concurrent use.
+type Store struct{ db *sql.DB }
+
+// Open opens or creates the database at path.
+func Open(path string) (*Store, error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return nil, err
+	}
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return nil, err
+	}
+	name := filepath.ToSlash(abs)
+	if name[0] != '/' { // C:/... on Windows
+		name = "/" + name
+	}
+	dsn := url.URL{Scheme: "file", Path: name,
+		RawQuery: "_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"}
+	db, err := sql.Open("sqlite", dsn.String())
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(1) // SQLite allows one writer
+	s := &Store{db}
+	if err := s.migrate(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("open %s: %w", path, err)
+	}
+	return s, nil
+}
+
+func (s *Store) migrate() error {
+	var version int
+	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
+		return err
+	}
+	switch version {
+	case schemaVersion:
+		return nil
+	case 0:
+		return s.transaction(func(tx *sql.Tx) error {
+			_, err := tx.Exec(fmt.Sprintf("%s\nPRAGMA user_version = %d;", schema, schemaVersion))
+			return err
+		})
+	default:
+		return fmt.Errorf("unknown database version %d", version)
+	}
+}
+
+func (s *Store) transaction(f func(*sql.Tx) error) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := f(tx); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// Close closes the database.
+func (s *Store) Close() error { return s.db.Close() }
+
+// Current reports whether this exact file was analysed with this version.
+func (s *Store) Current(f File, version int) (bool, error) {
+	var one int
+	err := s.db.QueryRow(`SELECT 1 FROM tracks WHERE path = ? AND size = ? AND modified = ? AND version = ?`,
+		f.Path, f.Size, f.Modified, version).Scan(&one)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+// Save replaces everything known about a track.
+func (s *Store) Save(t Track, model string) error {
+	return s.transaction(func(tx *sql.Tx) error {
+		// An upsert keeps the track's id, so other tables can refer to it.
+		var id int64
+		err := tx.QueryRow(`
+			INSERT INTO tracks (path, size, modified, version, title, artist, duration, error)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+			ON CONFLICT (path) DO UPDATE SET size = excluded.size, modified = excluded.modified,
+				version = excluded.version, title = excluded.title, artist = excluded.artist,
+				duration = excluded.duration, error = excluded.error
+			RETURNING id`,
+			t.Path, t.Size, t.Modified, t.Version, t.Title, t.Artist, t.Duration, t.Error).Scan(&id)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec("DELETE FROM sections WHERE track = ?", id); err != nil {
+			return err
+		}
+		if t.Error != "" {
+			return nil
+		}
+		if err := saveSection(tx, id, true, t.Whole, model); err != nil {
+			return err
+		}
+		for _, sec := range t.Sections {
+			if err := saveSection(tx, id, false, sec, model); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func saveSection(tx *sql.Tx, track int64, whole bool, s Section, model string) error {
+	result, err := tx.Exec(`
+		INSERT INTO sections (track, whole, start, end, tempo, tempo_confidence,
+			key_tonic, key_minor, key_confidence, loudness, brightness, onsets)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		track, whole, s.Start, s.End, s.Tempo, s.TempoConfidence,
+		s.Key.Tonic, s.Key.Minor, s.KeyConfidence, s.Loudness, s.Brightness, s.Onsets)
+	if err != nil {
+		return err
+	}
+	id, err := result.LastInsertId()
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec("INSERT INTO embeddings (section, model, vector) VALUES (?, ?, ?)", id, model, encode(s.Embedding))
+	return err
+}
+
+// Tracks returns every stored track, sorted by path, with the embeddings of
+// the given model.
+func (s *Store) Tracks(model string) ([]Track, error) {
+	rows, err := s.db.Query(`SELECT id, path, size, modified, version, title, artist, duration, error FROM tracks ORDER BY path`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Track
+	index := map[int64]int{}
+	for rows.Next() {
+		var id int64
+		var t Track
+		if err := rows.Scan(&id, &t.Path, &t.Size, &t.Modified, &t.Version, &t.Title, &t.Artist, &t.Duration, &t.Error); err != nil {
+			return nil, err
+		}
+		index[id] = len(out)
+		out = append(out, t)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	parts, err := s.db.Query(`
+		SELECT track, whole, start, end, tempo, tempo_confidence, key_tonic, key_minor, key_confidence,
+			loudness, brightness, onsets, vector
+		FROM sections JOIN embeddings ON embeddings.section = sections.id
+		WHERE model = ? ORDER BY track, start`, model)
+	if err != nil {
+		return nil, err
+	}
+	defer parts.Close()
+	for parts.Next() {
+		var track int64
+		var whole bool
+		var vector []byte
+		var p Section
+		if err := parts.Scan(&track, &whole, &p.Start, &p.End, &p.Tempo, &p.TempoConfidence, &p.Key.Tonic, &p.Key.Minor,
+			&p.KeyConfidence, &p.Loudness, &p.Brightness, &p.Onsets, &vector); err != nil {
+			return nil, err
+		}
+		p.Embedding = decode(vector)
+		t := &out[index[track]]
+		if whole {
+			t.Whole = p
+		} else {
+			t.Sections = append(t.Sections, p)
+		}
+	}
+	return out, parts.Err()
+}
+
+func encode(v []float32) []byte {
+	out := make([]byte, 0, 4*len(v))
+	for _, x := range v {
+		out = binary.LittleEndian.AppendUint32(out, math.Float32bits(x))
+	}
+	return out
+}
+
+func decode(b []byte) []float32 {
+	out := make([]float32, len(b)/4)
+	for i := range out {
+		out[i] = math.Float32frombits(binary.LittleEndian.Uint32(b[4*i:]))
+	}
+	return out
+}
