@@ -69,7 +69,8 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
 - **Icons come from Lucide** (https://lucide.dev), which Stefan chose. Add a name
   in `tools/icons`, run it, and use `icon("name")` or `data-icon="name"`. The
   generated `frontend/icons.js` is committed. Buttons keep their text, except in
-  match rows in a small window. `frontend/lucide-license.txt` must ship with the
+  match rows in a small window. Play buttons are larger, round and only have an
+  icon, at Stefan's request; their label is in `title` and `aria-label`. `frontend/lucide-license.txt` must ship with the
   app; credit Lucide in the About screen of step 4 too.
 - **The logo is `frontend/logo.svg`**: a waveform in the shape of an M, in which
   one track blends into the next. `tools/logo` makes `build/appicon.png` (Mac, with

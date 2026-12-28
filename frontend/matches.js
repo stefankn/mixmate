@@ -52,6 +52,14 @@ function rowButton(name, text, title) {
   return b;
 }
 
+function playButton() {
+  const b = element("button", undefined, "btn btn-circle btn-primary btn-soft [&_svg]:size-5 [&_svg]:fill-current");
+  b.append(icon("play"));
+  b.title = text("playMatch");
+  b.setAttribute("aria-label", text("play"));
+  return b;
+}
+
 function thumbButton(value, label, m) {
   const b = element("button", undefined, "thumb btn btn-sm btn-square aria-pressed:btn-primary");
   b.append(icon(value > 0 ? "thumbs-up" : "thumbs-down"));
@@ -112,8 +120,8 @@ function matchRow(m) {
     parts.append(part);
   }
 
-  const actions = element("div", undefined, "flex gap-1.5"),
-    play = rowButton("play", text("play"), text("playMatch")),
+  const actions = element("div", undefined, "flex items-center gap-1.5"),
+    play = playButton(),
     open = rowButton("list-music", text("matches"), text("openMatches"));
   play.addEventListener("click", () => playTracks([chosen, t], 1));
   open.addEventListener("click", () => openMatches(t.path));

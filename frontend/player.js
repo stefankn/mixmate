@@ -76,7 +76,14 @@ function drawPlayer() {
   const s = sideNow();
   $("player").hidden = !s;
   if (!s) return;
-  setButton($("toggle"), s.audio.paused ? "play" : "pause", text(s.audio.paused ? "play" : "pause"));
+  // Replacing the icon during a click would lose the click, so only do it on a change.
+  const toggle = $("toggle"), action = s.audio.paused ? "play" : "pause";
+  if (toggle.dataset.icon !== action) {
+    toggle.dataset.icon = action;
+    toggle.replaceChildren(icon(action));
+  }
+  toggle.title = text(action);
+  toggle.setAttribute("aria-label", text(action));
   document.querySelectorAll("#sides button").forEach((b, i) => {
     const other = player.sides[i];
     b.hidden = !other;
