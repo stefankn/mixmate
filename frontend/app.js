@@ -57,6 +57,19 @@ function meter(value, title) {
   return track;
 }
 
+// edgeAbout describes a quiet start or end in a few words.
+const edgeAbout = (t, edge) => text(edge + "About", clock(t[edge].seconds));
+
+// edgeBadges marks tracks that suit the start or end of a mix.
+function edgeBadges(t) {
+  return ["intro", "outro"].filter(edge => t[edge].seconds).map(edge => {
+    const badge = element("span", text(edge), "badge badge-soft badge-primary badge-sm shrink-0");
+    badge.title = text(edge + "Title", clock(t[edge].seconds), Math.round(t[edge].quieter)) +
+      (t[edge].beat ? " " + text("beatFrom", clock(t[edge].beat)) : "");
+    return badge;
+  });
+}
+
 const tempo = t => t.tempo ? number(t.tempo, 1) : "–";
 const fullName = t => t.artist ? t.artist + " – " + t.title : t.title;
 
@@ -65,7 +78,11 @@ function row(t) {
   tr.dataset.path = t.path;
   const title = element("td", undefined, "truncate pl-5 font-medium"), artist = element("td", t.artist, "truncate"),
     key = element("td", undefined, "truncate"), energy = element("td", undefined, "max-md:hidden");
-  title.append(element("button", t.title, "block max-w-full truncate")); // so the keyboard can open it too
+  const name = element("div", undefined, "flex items-center gap-2");
+  const badges = element("span", undefined, "flex shrink-0 gap-1 max-md:hidden"); // a small window needs the room for titles
+  badges.append(...edgeBadges(t));
+  name.append(element("button", t.title, "min-w-0 truncate"), badges); // a button, so the keyboard can open it too
+  title.append(name);
   title.title = t.title;
   artist.title = t.artist;
   key.append(...keyLabel(t));
@@ -89,7 +106,12 @@ function sorted(list) {
 
 const plain = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(); // é finds e
 
+// wanted is which of the intro and outro filters are on. With both on, either
+// will do.
+const wanted = { intro: false, outro: false };
+
 function found(t, words) {
+  if ((wanted.intro || wanted.outro) && !(wanted.intro && t.intro.seconds) && !(wanted.outro && t.outro.seconds)) return false;
   const text = plain([t.title, t.artist, t.key, keyName(t), t.camelot].join(" "));
   return words.every(w => text.includes(w));
 }
@@ -192,6 +214,15 @@ $("search").addEventListener("input", () => {
   drawTracks();
   drawView();
 });
+
+for (const b of document.querySelectorAll("[data-edge]"))
+  b.addEventListener("click", () => {
+    const edge = b.dataset.edge;
+    wanted[edge] = !wanted[edge];
+    b.setAttribute("aria-pressed", wanted[edge]);
+    drawTracks();
+    drawView();
+  });
 
 $("tracks").addEventListener("click", e => {
   const th = e.target.closest("th[data-sort]"), tr = e.target.closest("tr[data-path]");

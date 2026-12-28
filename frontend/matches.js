@@ -34,7 +34,9 @@ async function loadMatches(fromTop) {
   $("matches").hidden = false;
   $("chosen-title").textContent = fullName(chosen);
   $("chosen-about").replaceChildren(tempo(chosen) + " BPM · ", ...keyLabel(chosen),
-    chosen.tempoCorrected || chosen.keyCorrected ? " · " + text("corrected") : "");
+    chosen.tempoCorrected || chosen.keyCorrected ? " · " + text("corrected") : "",
+    ...["intro", "outro"].filter(edge => chosen[edge].seconds).map(edge => " · " + edgeAbout(chosen, edge)));
+  $("chosen-about").title = $("chosen-about").textContent;
   $("list").replaceChildren(...result.matches.map(matchRow));
   $("no-matches").hidden = result.matches.length > 0;
   $("no-matches").textContent = text(options.blendOnly ? "noneInTempo" : "noneAtAll");
@@ -84,7 +86,7 @@ function matchRow(m, i) {
 
   const song = element("div"), name = element("p", undefined, "truncate"),
     about = element("p", undefined, "truncate text-base-content/70");
-  name.append(element("b", t.title, "font-semibold"), t.artist ? " " + t.artist : "");
+  name.append(element("b", t.title, "font-semibold"), t.artist ? " " + t.artist + " " : " ", ...edgeBadges(t));
   name.title = fullName(t);
   about.append(...keyLabel(t), " · ", element("span", transition(m), m.blends ? "" : "text-base-content"));
   if (m.shift) about.append(" · " + text(m.shift > 0 ? "semitoneUp" : "semitoneDown"));

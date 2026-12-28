@@ -29,12 +29,22 @@ type Row struct {
 	Energy    float64 `json:"energy"`    // 0 to 1 within this library
 	Highlight float64 `json:"highlight"` // seconds; where a preview starts
 
+	Intro Edge `json:"intro"` // starts quietly and builds up
+	Outro Edge `json:"outro"` // winds down before the end
+
 	// What Mixmate measured, which differs from the above after a correction.
 	MeasuredTempo   float64 `json:"measuredTempo"`
 	MeasuredKey     string  `json:"measuredKey"`
 	MeasuredKeySure bool    `json:"measuredKeySure"`
 	TempoCorrected  bool    `json:"tempoCorrected"`
 	KeyCorrected    bool    `json:"keyCorrected"`
+}
+
+// Edge is features.Edge for the interface. Seconds is 0 if there is none.
+type Edge struct {
+	Seconds float64 `json:"seconds"`
+	Quieter float64 `json:"quieter"`
+	Beat    float64 `json:"beat"`
 }
 
 // MatchRow is one suggestion. Scores run from 0 to 1. The tempo goes From one To
@@ -128,6 +138,7 @@ func (a *App) shelved() *shelf {
 			Path: t.Path, Artist: artist, Title: title, Duration: t.Duration,
 			Tempo: used.Tempo, Key: used.Key.String(), Camelot: used.Key.Camelot(),
 			KeySure: used.KeyConfidence >= sureKey, Energy: energy[i], Highlight: highlight(t),
+			Intro: Edge(t.Curve.Intro()), Outro: Edge(t.Curve.Outro()),
 			MeasuredTempo: t.Whole.Tempo, MeasuredKey: t.Whole.Key.String(), MeasuredKeySure: t.Whole.KeyConfidence >= sureKey,
 			TempoCorrected: c.Tempo != 0, KeyCorrected: c.Key != nil,
 		})

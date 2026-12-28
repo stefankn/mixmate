@@ -37,9 +37,13 @@
   </section>
 
   <div id="find" class="flex items-center gap-4 px-5 py-3" hidden>
-    <label class="input input-sm w-72" data-icon="search"><input id="search" type="search" data-label="searchLabel"></label>
-    <p id="hint" class="text-base-content/70 max-md:hidden"></p>
-    <div class="join ml-auto" role="group" data-label="viewLabel">
+    <label class="input input-sm w-72 min-w-40 shrink" data-icon="search"><input id="search" type="search" data-label="searchLabel"></label>
+    <div class="join shrink-0" role="group" data-label="edgeLabel">
+      <button class="btn btn-sm join-item aria-pressed:btn-primary" aria-pressed="false" data-edge="intro" data-title="introFilter" data-text="intro"></button>
+      <button class="btn btn-sm join-item aria-pressed:btn-primary" aria-pressed="false" data-edge="outro" data-title="outroFilter" data-text="outro"></button>
+    </div>
+    <p id="hint" class="min-w-0 truncate text-base-content/70 max-md:hidden"></p>
+    <div class="join ml-auto shrink-0" role="group" data-label="viewLabel">
       <button class="btn btn-sm join-item aria-pressed:btn-primary" data-view="list" data-icon="list" data-text="list"></button>
       <button class="btn btn-sm join-item aria-pressed:btn-primary" data-view="map" data-icon="map" data-text="map"></button>
     </div>

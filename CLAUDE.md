@@ -98,6 +98,12 @@ tools/reference/.venv/bin/python tools/reference/features.py    # tempo, key
   written in Go without a dependency. The same files give the same map, but adding
   a track can move the others, so during an analysis the page keeps the old map.
   Distances between far groups mean little; do not present them as a score.
+- **Intro and outro labels** were added at Stefan's request before step 4. The
+  analysis stores a curve per track (loudness, bass and beat, every 2 seconds);
+  the rules in `internal/features/curve.go` run on demand, so tuning them needs no
+  new analysis. An intro is at least 16 seconds, 6 dB quieter on average. An outro
+  must lose its beat or bass: a fade-out does not count. They describe the build-up,
+  not the mood.
 - **Tempo never hides a match.** The plan had a hard limit of 8% stretch.
   Stefan often changes tempo at the transition, and both first known pairs need
   more: 17% and 26%. The tempo score now falls gradually, and 8% only separates
@@ -179,6 +185,10 @@ tools/reference/.venv/bin/python tools/reference/features.py    # tempo, key
   similar tracks, 77% are among its ten nearest dots. The two main directions
   (PCA) give 62%, chance 11%. It takes 0.02 s, 0.6 s for 1,000 tracks and 5 s for
   3,000.
+- **Intros and outros in the Pop folder:** with a 10-second minimum nearly half of
+  the songs counted as an intro, so it is 16. Few songs have a real outro: High,
+  Angel Of Mine, Frozen and Escape. La Passion only fades out. Stefan agreed with
+  a first list of six intros by loudness alone, but has not judged the labels.
 - **How that mix is built:** songs overlap for 4 to 30 bars (median 13), no clip is
   transposed, and the project tempo moves between 78 and 115 BPM. The incoming
   song mostly enters within its first 20%.

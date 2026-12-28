@@ -36,6 +36,8 @@ type Track struct {
 	onset      []float64     // strength of new notes, onsetRate per second
 	power      []float64     // same rate
 	brightness []float64     // same rate, NaN in silence
+	bass       []float64     // same rate, power below bassLimit
+	beat       []float64     // like onset, but the same at any volume
 	chroma     [][12]float64 // chromaRate per second, C first
 }
 
@@ -117,20 +119,26 @@ func (t *Track) measureOnsets(m audio.Mono) {
 		bandOf    []int
 		now, prev [melBands]float64
 		first     = true
+		raw, last [melBands]float64 // power per band, now and before
+		level     float64           // average power of the last second or so
 	)
 	spectra(m, 0.046, onsetRate, func(power []float64, binHz float64) {
 		if bandOf == nil {
 			bandOf = melBandOf(len(power), binHz)
 		}
-		total, weighted := 0.0, 0.0
+		total, weighted, bass := 0.0, 0.0, 0.0
 		now = [melBands]float64{}
 		for i, p := range power {
 			if b := bandOf[i]; b >= 0 {
 				now[b] += p
 				total += p
 				weighted += p * float64(i) * binHz
+				if float64(i)*binHz < bassLimit {
+					bass += p
+				}
 			}
 		}
+		raw = now
 		flux := 0.0
 		for b := range now {
 			now[b] = math.Log10(1 + 1e4*now[b])
@@ -140,6 +148,14 @@ func (t *Track) measureOnsets(m audio.Mono) {
 			flux, first = 0, false
 		}
 		prev = now
+		beat := 0.0
+		level += (total - level) / onsetRate
+		if level > 1e-9 && total > 1e-9 {
+			for b := range raw {
+				beat += math.Max(0, math.Log10((level+1e3*raw[b])/(level+1e3*last[b])))
+			}
+		}
+		last = raw
 
 		bright := math.NaN()
 		if total > 1e-7 {
@@ -147,6 +163,8 @@ func (t *Track) measureOnsets(m audio.Mono) {
 		}
 		t.onset = append(t.onset, flux)
 		t.power = append(t.power, total)
+		t.bass = append(t.bass, bass)
+		t.beat = append(t.beat, beat)
 		t.brightness = append(t.brightness, bright)
 	})
 }

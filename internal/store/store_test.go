@@ -19,7 +19,8 @@ func example(path string) Track {
 		}
 	}
 	return Track{File: File{Path: path, Size: 10, Modified: 20}, Version: 1, Title: "T", Artist: "A", Duration: 45,
-		Whole: part(0, 45), Sections: []Section{part(0, 30), part(15, 45)}}
+		Whole: part(0, 45), Sections: []Section{part(0, 30), part(15, 45)},
+		Curve: features.Curve{Loudness: []float32{-20, -9}, Bass: []float32{-30, -12}, Beat: []float32{0.1, 0.5}}}
 }
 
 func TestSaveAndReopen(t *testing.T) {
@@ -86,7 +87,9 @@ func TestUpgradeKeepsTracks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Save(example("/a.mp3"), "m"); err != nil {
+	// Save needs the newest tables, so write as the first version did.
+	if _, err := s.db.Exec(`INSERT INTO tracks (path, size, modified, version, title, artist, duration, error)
+		VALUES ('/a.mp3', 10, 20, 1, 'T', 'A', 45, '')`); err != nil {
 		t.Fatal(err)
 	}
 	s.Close()

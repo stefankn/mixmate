@@ -22,7 +22,7 @@ import (
 
 // AnalysisVersion must go up whenever a change alters stored results, so that
 // old ones are calculated again.
-const AnalysisVersion = 1
+const AnalysisVersion = 2
 
 // Analyzer measures one file.
 type Analyzer func(store.File) (store.Track, error)
@@ -161,6 +161,7 @@ func WithModel(model *embed.Model) Analyzer {
 			Summary:   measured.Whole(),
 			Embedding: embed.Average(patches),
 		}
+		t.Curve = measured.Curve()
 		for _, span := range section.Fixed(t.Duration) {
 			t.Sections = append(t.Sections, store.Section{
 				Span:      span,

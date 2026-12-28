@@ -70,6 +70,12 @@ CREATE TABLE corrections ( -- made by the user; NULL where the measurement is us
 	tempo     REAL,
 	key_tonic INTEGER,
 	key_minor INTEGER
+);`, `
+CREATE TABLE curves ( -- how a track develops; little-endian float32, evenly spaced
+	track    INTEGER PRIMARY KEY REFERENCES tracks(id) ON DELETE CASCADE,
+	loudness BLOB NOT NULL,
+	bass     BLOB NOT NULL,
+	beat     BLOB NOT NULL
 );`,
 }
 
@@ -96,6 +102,7 @@ type Track struct {
 	Error         string
 	Whole         Section
 	Sections      []Section
+	Curve         features.Curve
 }
 
 // Store is safe for concurrent use.
@@ -194,8 +201,16 @@ func (s *Store) Save(t Track, model string) error {
 		if _, err := tx.Exec("DELETE FROM sections WHERE track = ?", id); err != nil {
 			return err
 		}
+		if _, err := tx.Exec("DELETE FROM curves WHERE track = ?", id); err != nil {
+			return err
+		}
 		if t.Error != "" {
 			return nil
+		}
+		_, err = tx.Exec("INSERT INTO curves (track, loudness, bass, beat) VALUES (?, ?, ?, ?)",
+			id, encode(t.Curve.Loudness), encode(t.Curve.Bass), encode(t.Curve.Beat))
+		if err != nil {
+			return err
 		}
 		if err := saveSection(tx, id, true, t.Whole, model); err != nil {
 			return err
@@ -276,7 +291,24 @@ func (s *Store) Tracks(model string) ([]Track, error) {
 			t.Sections = append(t.Sections, p)
 		}
 	}
-	return out, parts.Err()
+	if err := parts.Err(); err != nil {
+		return nil, err
+	}
+
+	curves, err := s.db.Query("SELECT track, loudness, bass, beat FROM curves")
+	if err != nil {
+		return nil, err
+	}
+	defer curves.Close()
+	for curves.Next() {
+		var track int64
+		var loudness, bass, beat []byte
+		if err := curves.Scan(&track, &loudness, &bass, &beat); err != nil {
+			return nil, err
+		}
+		out[index[track]].Curve = features.Curve{Loudness: decode(loudness), Bass: decode(bass), Beat: decode(beat)}
+	}
+	return out, curves.Err()
 }
 
 // Setting returns a saved setting, or an empty string.

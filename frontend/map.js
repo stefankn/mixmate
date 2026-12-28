@@ -14,7 +14,7 @@ function drawView() {
   for (const b of document.querySelectorAll("[data-view]")) b.setAttribute("aria-pressed", b.dataset.view === view);
   $("list-view").hidden = view !== "list";
   $("map").hidden = view !== "map" || !tracks.length;
-  $("hint").textContent = text(view === "map" ? "mapHint" : "clickHint");
+  $("hint").title = $("hint").textContent = text(view === "map" ? "mapHint" : "clickHint");
   if (view !== "map") return;
   drawMap();
   loadPlaces();
@@ -40,7 +40,7 @@ function drawMap() {
   const map = $("map"), { width, height } = map.getBoundingClientRect();
   $("map-wait").hidden = places.size > 0;
   const words = searchWords(), shown = tracks.filter(t => places.has(t.path));
-  const now = JSON.stringify([shown, [...places.values()], words, width, height, language]);
+  const now = JSON.stringify([shown, [...places.values()], words, wanted, width, height, language]);
   if (now === mapDrawn || !width || !height) return; // keeps focus and hovering steady
   mapDrawn = now;
   hideCard();
@@ -123,7 +123,9 @@ function showCard(e) {
   if (!t) return hideCard();
   const card = $("map-card"), about = element("p", undefined, "mt-1 text-base-content/70");
   about.append(tempo(t) + " BPM · ", ...keyLabel(t));
-  card.replaceChildren(element("p", t.title, "font-semibold"), element("p", t.artist), about);
+  const edges = element("p", undefined, "mt-1 flex gap-1 empty:hidden");
+  edges.append(...edgeBadges(t));
+  card.replaceChildren(element("p", t.title, "font-semibold"), element("p", t.artist), about, edges);
   card.hidden = false;
   const x = parseFloat(dot.style.left), y = parseFloat(dot.style.top), below = y + 14;
   card.style.left = Math.max(4, Math.min(x - card.offsetWidth / 2, $("map").clientWidth - card.offsetWidth - 4)) + "px";

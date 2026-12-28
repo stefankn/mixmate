@@ -197,3 +197,73 @@ func TestParseKey(t *testing.T) {
 		t.Error("accepted H major")
 	}
 }
+
+// curve makes a track of 100 values at a steady level, after changing it.
+func curve(change func(c Curve)) Curve {
+	c := Curve{make([]float32, 100), make([]float32, 100), make([]float32, 100)}
+	for i := range 100 {
+		c.Loudness[i], c.Bass[i], c.Beat[i] = -10, -15, 0.5
+	}
+	change(c)
+	return c
+}
+
+func TestIntroAndOutro(t *testing.T) {
+	for _, c := range []struct {
+		name         string
+		curve        Curve
+		intro, outro Edge
+	}{
+		{"steady", curve(func(Curve) {}), Edge{}, Edge{}},
+		{"quiet start, beat from 0:12", curve(func(c Curve) {
+			for i := range 15 {
+				c.Loudness[i] = -22
+				if i < 6 {
+					c.Beat[i] = 0.1
+				}
+			}
+		}), Edge{Seconds: 30, Quieter: 12, Beat: 12}, Edge{}},
+		{"short quiet start", curve(func(c Curve) {
+			for i := range 5 {
+				c.Loudness[i] = -22
+			}
+		}), Edge{}, Edge{}},
+		{"calm end", curve(func(c Curve) {
+			for i := 88; i < 100; i++ {
+				c.Loudness[i], c.Beat[i] = -18, 0.1
+			}
+		}), Edge{}, Edge{Seconds: 24, Quieter: 8}},
+		{"fade-out", curve(func(c Curve) {
+			for i := 85; i < 100; i++ {
+				c.Loudness[i] -= float32(i-84) * 2
+				c.Bass[i] -= float32(i-84) * 2
+			}
+		}), Edge{}, Edge{}},
+		{"too short", Curve{Loudness: []float32{-20}, Bass: []float32{-20}, Beat: []float32{0}}, Edge{}, Edge{}},
+		{"empty", Curve{}, Edge{}, Edge{}},
+	} {
+		if got := c.curve.Intro(); got != c.intro {
+			t.Errorf("%s: intro is %+v, want %+v", c.name, got, c.intro)
+		}
+		if got := c.curve.Outro(); got != c.outro {
+			t.Errorf("%s: outro is %+v, want %+v", c.name, got, c.outro)
+		}
+	}
+}
+
+func TestBeatIgnoresVolume(t *testing.T) {
+	loud := clicks(120, 20)
+	soft := audio.Mono{Rate: loud.Rate, Samples: append([]float32(nil), loud.Samples...)}
+	for i := range soft.Samples {
+		soft.Samples[i] /= 10
+	}
+	a, b := Analyze(loud).Curve(), Analyze(soft).Curve()
+	if len(a.Beat) != 10 {
+		t.Fatalf("got %d values", len(a.Beat))
+	}
+	for i := range a.Beat {
+		if a.Beat[i] == 0 || math.Abs(float64(b.Beat[i]/a.Beat[i])-1) > 0.05 || math.Abs(float64(a.Loudness[i]-b.Loudness[i])-20) > 0.1 {
+			t.Errorf("at %d: beat %.3f and %.3f, loudness %.1f and %.1f", i, a.Beat[i], b.Beat[i], a.Loudness[i], b.Loudness[i])
+		}
+	}
+}
