@@ -101,7 +101,7 @@ function matchRow(m) {
 
   const song = element("div"), name = element("p", undefined, "truncate"),
     about = element("p", undefined, "truncate text-base-content/70");
-  name.append(element("b", t.title, "font-semibold"), t.artist ? " " + t.artist + " " : " ", ...edgeBadges(t));
+  name.append(element("b", t.title, "font-semibold"), t.artist ? " " + t.artist : "", ...edgeBadges(t).flatMap(badge => [" ", badge]));
   name.title = fullName(t);
   about.append(...keyLabel(t), " · ", element("span", transition(m), m.blends ? "" : "text-base-content"));
   if (m.shift) about.append(" · " + text(m.shift > 0 ? "semitoneUp" : "semitoneDown"));

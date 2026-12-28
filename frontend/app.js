@@ -60,10 +60,15 @@ function meter(value, title) {
 // edgeAbout describes a quiet start or end in a few words.
 const edgeAbout = (t, edge) => text(edge + "About", clock(t[edge].seconds));
 
+const edgeColors = {
+  intro: "badge-primary",
+  outro: "[--badge-color:var(--color-blue-700)] dark:[--badge-color:var(--color-blue-400)]",
+};
+
 // edgeBadges marks tracks that suit the start or end of a mix.
 function edgeBadges(t) {
   return ["intro", "outro"].filter(edge => t[edge].seconds).map(edge => {
-    const badge = element("span", text(edge), "badge badge-soft badge-primary badge-sm shrink-0");
+    const badge = element("span", text(edge), "badge badge-soft badge-sm shrink-0 " + edgeColors[edge]);
     badge.title = text(edge + "Title", clock(t[edge].seconds), Math.round(t[edge].quieter)) +
       (t[edge].beat ? " " + text("beatFrom", clock(t[edge].beat)) : "");
     return badge;
