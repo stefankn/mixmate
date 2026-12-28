@@ -231,7 +231,7 @@ func check(archive, program string) error {
 	if runtime.GOOS == "darwin" {
 		err = command("ditto", "-x", "-k", archive, folder)
 	} else {
-		err = command("tar", "-xf", archive, "-C", folder)
+		err = unzip(archive, folder)
 	}
 	if err != nil {
 		return err
@@ -249,6 +249,16 @@ func check(archive, program string) error {
 	}
 	fmt.Printf("made %s (%d MB)\n", archive, info.Size()/1_000_000)
 	return nil
+}
+
+// unzip does without tar, because the one that comes with Git can't read zip files.
+func unzip(archive, folder string) error {
+	r, err := zip.OpenReader(archive)
+	if err != nil {
+		return err
+	}
+	defer r.Close()
+	return os.CopyFS(folder, r)
 }
 
 const modelLicense = `The model discogs-effnet-bsdynamic-1 is by the Music Technology Group of
