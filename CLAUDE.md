@@ -23,24 +23,20 @@ and findings here; keep the plan in line with them.
 
 ## Commands
 
-```
-go run ./tools/fetch                       # download the model and ONNX Runtime
-go test ./...
-go run ./tools/css                         # rebuild frontend/style.css
-go run ./tools/icons                       # rebuild frontend/icons.js after adding an icon
-go run github.com/wailsapp/wails/v2/cmd/wails@v2.17.5 build -skipbindings   # makes build/bin/Mixmate.app
-go run ./cmd/analyze testdata/tracks       # analyse and print the top 10 per track
-go run ./cmd/analyze -pairs testdata/pairs.txt testdata/tracks   # ranks of known pairs
-go run ./cmd/analyze -listen 20 -pairs testdata/pairs.txt <folder>   # blind listening test in .mixmate/
-```
-
-Reference values from Essentia (developer tool only, needs Python 3.14):
+The commands are in the `justfile`; `just` lists them. The Wails version is pinned
+there and in `go.mod`; keep them the same.
 
 ```
-uv venv --python 3.14 tools/reference/.venv
-uv pip install --python tools/reference/.venv/bin/python -r tools/reference/requirements.txt
-tools/reference/.venv/bin/python tools/reference/reference.py   # spectrograms, embeddings
-tools/reference/.venv/bin/python tools/reference/features.py    # tempo, key
+just setup              # download the model and ONNX Runtime
+just run                # build the app and open it; just build only builds
+just test               # vet and all tests
+just css                # rebuild frontend/style.css
+just icons              # rebuild frontend/icons.js after adding an icon
+just analyze <folder>   # print the top 10 per track; default testdata/tracks
+just pairs <folder>     # ranks of known pairs
+just listen <folder>    # blind listening test in .mixmate/
+just reference-setup    # Essentia, a developer tool only; needs Python 3.14
+just reference          # spectrograms, embeddings, tempo and key from Essentia
 ```
 
 ## Rules
