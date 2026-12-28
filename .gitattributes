@@ -1,0 +1,2 @@
+# Keep LF on Windows too: tests and generators read these files line by line.
+* text=auto eol=lf
