@@ -320,3 +320,15 @@ func TestKeysInPage(t *testing.T) {
 		}
 	}
 }
+
+func TestAbout(t *testing.T) {
+	old := settings
+	defer func() { settings = old }()
+	if v := about().Version; v != "" {
+		t.Errorf("wails.json has version %q; only tools/package should fill it in", v)
+	}
+	settings = []byte(`{"info": {"productVersion": "1.2.3"}}`)
+	if v := about().Version; v != "1.2.3" {
+		t.Errorf("version %q", v)
+	}
+}

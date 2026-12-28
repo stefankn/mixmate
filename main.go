@@ -4,6 +4,8 @@ package main
 import (
 	"context"
 	"embed"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"log"
@@ -24,6 +26,9 @@ import (
 //go:embed all:frontend
 var frontend embed.FS
 
+//go:embed wails.json
+var settings []byte
+
 func main() {
 	// tools/package uses this to try a finished package.
 	if len(os.Args) == 2 && os.Args[1] == "-check" {
@@ -36,7 +41,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	app := &App{analyzer: loadAnalyzer, reveal: reveal}
+	app := &App{analyzer: loadAnalyzer, reveal: reveal, about: about()}
 	err = wails.Run(&options.App{
 		Title:       "Mixmate",
 		Width:       1100,
@@ -66,8 +71,32 @@ func main() {
 	}
 }
 
-// check runs the model on silence, without opening a window.
+// about reads the version that tools/package put in wails.json, and the licences
+// that it put next to the model.
+func about() About {
+	var app struct {
+		Info struct{ ProductVersion string }
+	}
+	if err := json.Unmarshal(settings, &app); err != nil {
+		log.Print(err)
+	}
+	a := About{Version: app.Info.ProductVersion}
+	if a.Version == "0.0.0" {
+		a.Version = ""
+	}
+	if assets, err := findAssets(); err == nil {
+		text, _ := os.ReadFile(filepath.Join(assets, "licenses.txt")) // not there during development
+		a.Licenses = string(text)
+	}
+	return a
+}
+
+// check looks for the licences and runs the model on silence, without opening a
+// window.
 func check() error {
+	if about().Licenses == "" {
+		return errors.New("the licences are missing")
+	}
 	loaded, err := loadModel()
 	if err != nil {
 		return err
@@ -92,15 +121,20 @@ func loadAnalyzer() (library.Analyzer, error) {
 }
 
 func loadModel() (*model.Model, error) {
-	assets, err := packedAssets()
+	assets, err := findAssets()
 	if err != nil {
 		return nil, err
 	}
-	if assets == "" {
-		assets = assetsFolder()
-	}
 	return model.Load(filepath.Join(assets, filepath.FromSlash(model.RuntimeFile())),
 		filepath.Join(assets, "models", model.ModelName+".onnx"))
+}
+
+func findAssets() (string, error) {
+	assets, err := packedAssets()
+	if err == nil && assets == "" {
+		assets = assetsFolder()
+	}
+	return assets, err
 }
 
 // assetsFolder finds the model and ONNX Runtime. A packaged Mac app has them in

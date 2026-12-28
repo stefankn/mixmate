@@ -215,6 +215,24 @@ for (const select of document.querySelectorAll("select[data-language]"))
     show(await app().State());
   });
 
+for (const b of document.querySelectorAll("[data-about]"))
+  b.addEventListener("click", async () => {
+    const { version, licenses } = await app().About();
+    $("about-version").textContent = version ? text("version", version) : text("testVersion");
+    $("about-licenses").hidden = !licenses;
+    $("about-licenses").open = false;
+    $("about-licenses").querySelector("pre").textContent = licenses;
+    $("about").showModal();
+  });
+
+// Links open in the browser; in the app they would replace the page.
+$("about").addEventListener("click", e => {
+  const link = e.target.closest("a[href]");
+  if (!link) return;
+  e.preventDefault();
+  window.runtime.BrowserOpenURL(link.href);
+});
+
 $("search").addEventListener("input", () => {
   drawTracks();
   drawView();

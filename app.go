@@ -21,6 +21,7 @@ type App struct {
 	emit     func()                             // tells the interface to ask for State
 	pick     func(title string) (string, error) // shows the folder dialog; empty if cancelled
 	analyzer func() (library.Analyzer, error)
+	about    About
 
 	store *store.Store
 
@@ -59,6 +60,12 @@ type Failure struct {
 	Name    string `json:"name"`
 	Reason  string `json:"reason"`
 	Details string `json:"details"`
+}
+
+// About is what the About window shows.
+type About struct {
+	Version  string `json:"version"`  // empty if this is not a release
+	Licenses string `json:"licenses"` // empty if this is not a package
 }
 
 // State is everything the interface shows.
@@ -175,6 +182,9 @@ func (a *App) SetLanguage(language string) error {
 	}
 	return a.store.SetSetting("language", language)
 }
+
+// About returns the version and the licences.
+func (a *App) About() About { return a.about }
 
 // State returns what to show now.
 func (a *App) State() State {

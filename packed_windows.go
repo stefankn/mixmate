@@ -8,10 +8,10 @@ import (
 	"path/filepath"
 )
 
-// The Windows app is a single file, so the model and libraries are inside it.
+// The Windows app is a single file, so the model, libraries and licences are inside it.
 // tools/package puts them in place and sets the build tag.
 //
-//go:embed assets/models/discogs-effnet-bsdynamic-1.onnx assets/onnxruntime/windows-amd64/*.dll
+//go:embed assets/licenses.txt assets/models/discogs-effnet-bsdynamic-1.onnx assets/onnxruntime/windows-amd64/*.dll
 var packed embed.FS
 
 // packedAssets writes the packed files to the user's local app data.

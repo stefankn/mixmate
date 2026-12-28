@@ -13,7 +13,7 @@
   <h1 class="text-3xl font-bold text-balance" data-text="welcomeTitle"></h1>
   <p class="mt-4 mb-7 text-base text-pretty text-base-content/70" data-text="welcomeText"></p>
   <button class="btn btn-primary btn-lg" data-icon="folder-open" data-do="ChooseFolder" data-text="chooseFolder"></button>
-  <div class="mt-10"><label class="select select-sm w-auto shrink-0 [&>svg]:pointer-events-none [&>svg]:relative [&>svg]:z-1" data-icon="languages"><select data-language data-label="language"><option value="en">English</option><option value="nl">Nederlands</option></select></label></div>
+  <div class="mt-10 flex justify-center gap-2"><label class="select select-sm w-auto shrink-0 [&>svg]:pointer-events-none [&>svg]:relative [&>svg]:z-1" data-icon="languages"><select data-language data-label="language"><option value="en">English</option><option value="nl">Nederlands</option></select></label><button class="btn btn-sm" data-icon="info" data-about data-text="about"></button></div>
 </main>
 
 <div id="library" class="flex min-h-0 flex-1 flex-col" hidden>
@@ -29,6 +29,7 @@
     <button class="btn btn-sm" data-icon="refresh-cw" data-do="Scan" id="scan" data-title="scan"><span class="max-md:hidden" data-text="scan"></span></button>
     <button class="btn btn-sm" data-icon="folder-open" data-do="ChooseFolder" data-text="changeFolder"></button>
     <label class="select select-sm w-auto shrink-0 [&>svg]:pointer-events-none [&>svg]:relative [&>svg]:z-1" data-icon="languages"><select data-language data-label="language"><option value="en">English</option><option value="nl">Nederlands</option></select></label>
+    <button class="btn btn-sm" data-icon="info" data-about data-title="about"><span class="max-md:hidden" data-text="about"></span></button>
   </header>
 
   <section id="progress" class="flex items-center gap-5 border-y border-base-300 bg-base-200 px-5 py-3" hidden>
@@ -151,6 +152,40 @@
   <summary id="failures-title" class="text-base-content/70"></summary>
   <ul class="mt-2 space-y-1"></ul>
 </details>
+<dialog id="about" class="modal" aria-labelledby="about-name">
+  <div class="modal-box flex max-w-2xl flex-col gap-5">
+    <div class="flex items-center gap-4">
+      <img src="logo.svg" alt="" class="size-16 shrink-0">
+      <div class="min-w-0 flex-1">
+        <h2 id="about-name" class="text-xl font-bold">Mixmate</h2>
+        <p id="about-version" class="text-base-content/70 select-text"></p>
+      </div>
+      <form method="dialog" class="self-start"><button class="btn btn-circle btn-ghost btn-sm" data-icon="x" data-label="close" data-title="close" autofocus></button></form>
+    </div>
+    <p><span data-text="aboutText"></span> <a class="link" href="https://github.com/stefankn/mixmate" data-text="aboutCode"></a></p>
+    <dl class="space-y-3">
+      <div>
+        <dt class="font-semibold" data-text="aboutModel"></dt>
+        <dd><a class="link" href="https://essentia.upf.edu/models.html">discogs-effnet-bsdynamic-1</a>, Music Technology Group, Universitat Pompeu Fabra, Barcelona. <span data-text="aboutModelUse"></span>
+          <a class="link" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> / <a class="link" href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a></dd>
+      </div>
+      <div>
+        <dt class="font-semibold" data-text="aboutIcons"></dt>
+        <dd><a class="link" href="https://lucide.dev">Lucide</a></dd>
+      </div>
+      <div>
+        <dt class="font-semibold" data-text="aboutBuilt"></dt>
+        <dd><a class="link" href="https://onnxruntime.ai">ONNX Runtime</a>, <a class="link" href="https://wails.io">Wails</a>, <a class="link" href="https://tailwindcss.com">Tailwind CSS</a>, <a class="link" href="https://daisyui.com">DaisyUI</a></dd>
+      </div>
+    </dl>
+    <details id="about-licenses" hidden>
+      <summary data-text="aboutLicenses"></summary>
+      <pre tabindex="0" class="mt-2 max-h-60 overflow-auto rounded-box bg-base-200 p-3 text-xs wrap-anywhere whitespace-pre-wrap select-text"></pre>
+    </details>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button tabindex="-1" data-label="close"></button></form>
+</dialog>
+
 <script src="icons.js"></script>
 <script src="texts.js"></script>
 <script src="app.js"></script>

@@ -6,6 +6,8 @@
 # Downloaded by `go run ./tools/fetch`.
 /assets/models/
 /assets/onnxruntime/
+# Made by `just package` on Windows.
+/assets/licenses.txt
 # Downloaded by `go run ./tools/css`.
 /assets/css/
 # Downloaded by `go run ./tools/icons`.

@@ -114,7 +114,7 @@ func packageMac(out string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(resources, "licenses.txt"), text, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(resources, "assets", "licenses.txt"), text, 0o644); err != nil {
 		return err
 	}
 
@@ -166,11 +166,15 @@ func packageWindows(out string) error {
 	if err := copyVisualC(); err != nil {
 		return err
 	}
-	if err := build("packaged"); err != nil {
+	text, err := licenses(winLibs)
+	if err != nil {
 		return err
 	}
-	text, err := licenses(winLibs, "packaged")
-	if err != nil {
+	// The build puts this file in the app, for the About window.
+	if err := os.WriteFile("assets/licenses.txt", text, 0o644); err != nil {
+		return err
+	}
+	if err := build("packaged"); err != nil {
 		return err
 	}
 	exe, err := os.ReadFile("build/bin/Mixmate.exe")
@@ -273,7 +277,7 @@ Learning Based on Editorial Metadata from Discogs. ISMIR 2022.
 `
 
 // licenses collects the licences of everything that is in the package.
-func licenses(ort string, tags ...string) ([]byte, error) {
+func licenses(ort string) ([]byte, error) {
 	var out bytes.Buffer
 	add := func(name string, text []byte) {
 		fmt.Fprintf(&out, "%s\n%s\n\n%s\n\n", name, strings.Repeat("=", len(name)),
@@ -300,7 +304,7 @@ func licenses(ort string, tags ...string) ([]byte, error) {
 	}
 	add("Tailwind CSS and DaisyUI", []byte("Copyright (c) Tailwind Labs, Inc.\nCopyright (c) 2020 Pouya Saadeghi\n\n"+mit))
 
-	modules, err := output("go", "list", "-deps", "-tags", strings.Join(append(tags, "desktop", "production"), ","),
+	modules, err := output("go", "list", "-deps", "-tags", "desktop,production",
 		"-f", "{{with .Module}}{{if not .Main}}{{.Path}}\t{{.Dir}}{{end}}{{end}}", ".")
 	if err != nil {
 		return nil, err

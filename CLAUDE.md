@@ -19,8 +19,8 @@ and findings here; keep the plan in line with them.
   preview, "Show file", the corrections and the map work.
 - Step 4, package for friends: `just package` and the release workflow work. In a
   trial run on 28 December 2026 GitHub built both packages, the Mac app was
-  notarised, and both passed `-check`. Still to do: a first `just release`, a test
-  on a Mac and a Windows PC without developer tools, and the About screen.
+  notarised, and both passed `-check`. The About window is made. Still to do: a test
+  on a Mac and a Windows PC without developer tools, and a first `just release`.
 
 ## Commands
 
@@ -74,7 +74,7 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   generated `frontend/icons.js` is committed. Buttons keep their text, except in
   match rows in a small window. Play buttons are larger, round and only have an
   icon, at Stefan's request; their label is in `title` and `aria-label`. `frontend/lucide-license.txt` must ship with the
-  app; credit Lucide in the About screen of step 4 too.
+  app; the About window credits Lucide too.
 - **The logo is `frontend/logo.svg`**: a waveform in the shape of an M, in which
   one track blends into the next. `tools/logo` makes `build/appicon.png` (Mac, with
   a margin) and `build/windows/icon.ico` from it; do not edit those.
@@ -90,9 +90,13 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
 - **The Windows app is one file.** The build tag `packaged` embeds the model, ONNX
   Runtime and four Visual C++ libraries that not every PC has. `packed.go` writes them
   to the local app data. On the Mac they are in the app's `Resources`.
-- **`Mixmate -check`** runs the model without a window. `tools/package` uses it on every
+- **`Mixmate -check`** looks for the licences and runs the model without a window. `tools/package` uses it on every
   finished package, outside the project folder.
-- **Every package contains `licenses.txt`**, made by `tools/package`. The model may only
+- **The About window** gets its version from `wails.json`, which is embedded; 0.0.0 shows
+  as "Test version". Its links open in the browser through Wails. "All licences" is
+  hidden during development, because only packages have `licenses.txt`.
+- **Every package contains `licenses.txt`**, made by `tools/package`, in `assets/` next to
+  the model; the Windows zip also has it next to the app. The model may only
   be shared unchanged, with credit and non-commercially: its website says CC BY-NC-SA
   4.0, the licence file next to it CC BY-NC-ND 4.0.
 - **The header shows the full folder path**, at Stefan's request. It is the one
