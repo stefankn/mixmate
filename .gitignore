@@ -17,3 +17,5 @@ __pycache__/
 
 # Built by Wails.
 /build/bin/
+# Made by `just package`.
+/dist/

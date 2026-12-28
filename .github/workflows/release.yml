@@ -1,0 +1,115 @@
+name: release
+
+# `just release 0.1.0` pushes the tag v0.1.0, which starts this. It makes a draft
+# release; publish it by hand after trying both packages. Started by hand from
+# the Actions page, it only makes the packages.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      matrix:
+        os: [macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    env:
+      CGO_ENABLED: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go run ./tools/fetch
+      - run: go test ./...
+
+      # The same secrets as in stefankn/runway. The .p12 and .p8 are base64.
+      - name: Prepare signing
+        if: runner.os == 'macOS'
+        env:
+          SIGN_P12: ${{ secrets.MACOS_SIGN_P12 }}
+          SIGN_PASSWORD: ${{ secrets.MACOS_SIGN_PASSWORD }}
+          NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+        run: |
+          if [[ -z "$SIGN_P12" || -z "$SIGN_PASSWORD" || -z "$NOTARY_KEY" || -z "$NOTARY_KEY_ID" || -z "$NOTARY_ISSUER_ID" ]]; then
+            if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+              echo "::error::the signing secrets are missing"
+              exit 1
+            fi
+            echo "::warning::the signing secrets are missing, so the Mac app is not signed"
+            exit 0
+          fi
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password=$(openssl rand -hex 16)
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          base64 --decode <<< "$SIGN_P12" > "$RUNNER_TEMP/sign.p12"
+          security import "$RUNNER_TEMP/sign.p12" -k "$keychain" -P "$SIGN_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/sign.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          identity=$(security find-identity -v -p codesigning "$keychain" | awk '/Developer ID Application/ { print $2; exit }')
+          if [[ -z "$identity" ]]; then
+            echo "::error::no Developer ID Application certificate in MACOS_SIGN_P12"
+            exit 1
+          fi
+          base64 --decode <<< "$NOTARY_KEY" > "$RUNNER_TEMP/notary.p8"
+          {
+            echo "MACOS_SIGN_IDENTITY=$identity"
+            echo "MACOS_NOTARY_KEY_FILE=$RUNNER_TEMP/notary.p8"
+            echo "MACOS_NOTARY_KEY_ID=$NOTARY_KEY_ID"
+            echo "MACOS_NOTARY_ISSUER_ID=$NOTARY_ISSUER_ID"
+          } >> "$GITHUB_ENV"
+
+      - name: Make the package
+        run: |
+          version=""
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then version="${GITHUB_REF_NAME#v}"; fi
+          go run ./tools/package -version "$version"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ runner.os }}
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the notes list the commits since the previous tag
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Make a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum *.zip > checksums.txt)
+          previous=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          {
+            echo "**Mac** (Apple Silicon, macOS 14 or newer): download the macos zip, open it and move Mixmate to Applications."
+            echo
+            echo "**Windows** (64-bit): download the windows zip, open it and start Mixmate. If Windows shows a blue warning, choose *More info* and then *Run anyway*. It appears because the app has no paid Windows certificate."
+            echo
+            echo "## Changes"
+            echo
+            git log --no-merges --format='- %s' "${previous:+$previous..}HEAD"
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag --title "Mixmate ${GITHUB_REF_NAME#v}" --notes-file notes.md

@@ -15,11 +15,12 @@ and findings here; keep the plan in line with them.
 - Step 2, find good matches: done. Stefan agreed on 28 December 2026 that the
   listening test is good enough, although the known pairs are not all in the
   top 10. Ratings from the app are the next source for tuning.
-- Step 3, build the app: Stefan confirmed that the window, folder picker and
-  analysis progress work. Search, sorting, matches with sliders and thumbs,
-  preview, "Show file", and tempo and key corrections are written; Stefan has not
-  confirmed the preview, "Show file" and corrections yet. The map is written too.
-  Step 3 is complete once Stefan has checked these.
+- Step 3, build the app: done. Stefan confirmed on 28 December 2026 that the
+  preview, "Show file", the corrections and the map work.
+- Step 4, package for friends: `just package` and `just release` are written. The Mac
+  package works on Stefan's Mac, unsigned. Still to do: the signing secrets in
+  GitHub, a first run of the release workflow, a test on a Mac and a Windows PC
+  without developer tools, and the About screen.
 
 ## Commands
 
@@ -29,6 +30,8 @@ there and in `go.mod`; keep them the same.
 ```
 just setup              # download the model and ONNX Runtime
 just run                # build the app and open it; just build only builds
+just package            # zip the app for this computer in dist/
+just release 0.1.0      # tag and push; GitHub then makes a draft release
 just test               # vet and all tests
 just css                # rebuild frontend/style.css
 just icons              # rebuild frontend/icons.js after adding an icon
@@ -75,6 +78,23 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
 - **The logo is `frontend/logo.svg`**: a waveform in the shape of an M, in which
   one track blends into the next. `tools/logo` makes `build/appicon.png` (Mac, with
   a margin) and `build/windows/icon.ico` from it; do not edit those.
+- **Releases are made by GitHub Actions, without GoReleaser.** Each system builds its
+  own package, because of cgo, and GoReleaser only combines those in its paid
+  version. `tools/package` does the work, also for `just package`. The version comes
+  from the tag; `wails.json` says 0.0.0. Only numbers are allowed (0.1.0), because
+  Windows won't start an app with another version in its manifest. The release stays
+  a draft until Stefan publishes it. The repository is public since 28 December 2026.
+- **The Mac app is signed and notarised** with the secrets `MACOS_SIGN_P12`,
+  `MACOS_SIGN_PASSWORD`, `MACOS_NOTARY_KEY`, `MACOS_NOTARY_KEY_ID` and
+  `MACOS_NOTARY_ISSUER_ID`, the same as in `stefankn/runway`. Windows is not signed.
+- **The Windows app is one file.** The build tag `packaged` embeds the model, ONNX
+  Runtime and four Visual C++ libraries that not every PC has. `packed.go` writes them
+  to the local app data. On the Mac they are in the app's `Resources`.
+- **`Mixmate -check`** runs the model without a window. `tools/package` uses it on every
+  finished package, outside the project folder.
+- **Every package contains `licenses.txt`**, made by `tools/package`. The model may only
+  be shared unchanged, with credit and non-commercially: its website says CC BY-NC-SA
+  4.0, the licence file next to it CC BY-NC-ND 4.0.
 - **The header shows the full folder path**, at Stefan's request. It is the one
   exception to the plan's rule of showing no file paths.
 - **English is the default language, Dutch the other**, chosen by Stefan. All text

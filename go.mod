@@ -10,6 +10,7 @@ require (
 	github.com/srwiley/rasterx v0.0.0-20261128054241-78f2104be592
 	github.com/wailsapp/wails/v2 v2.17.5
 	github.com/yalue/onnxruntime_go v1.38.1
+	golang.org/x/sys v0.49.0
 	gonum.org/v1/gonum v0.18.0
 	modernc.org/sqlite v1.64.0
 )
@@ -48,7 +49,6 @@ require (
 	golang.org/x/crypto v0.57.0 // indirect
 	golang.org/x/image v0.41.0 // indirect
 	golang.org/x/net v0.60.0 // indirect
-	golang.org/x/sys v0.49.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	modernc.org/libc v1.80.1 // indirect
 	modernc.org/mathutil v1.7.1 // indirect

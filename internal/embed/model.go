@@ -55,6 +55,9 @@ func RuntimeFile() string {
 // model. The library is loaded once per process, so later calls reuse it.
 func Load(libPath, modelPath string) (*Model, error) {
 	envOnce.Do(func() {
+		if envErr = preload(libPath); envErr != nil {
+			return
+		}
 		ort.SetSharedLibraryPath(libPath)
 		if envErr = ort.InitializeEnvironment(); envErr == nil {
 			envErr = ort.DisableTelemetry()

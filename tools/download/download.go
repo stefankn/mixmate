@@ -15,6 +15,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strings"
 )
 
 // Asset is a file to download.
@@ -22,7 +23,8 @@ type Asset struct {
 	URL, SHA256 string
 	Member      string // file to take from the archive; empty if not an archive
 	Dest        string
-	Program     bool // make it executable
+	Also        map[string]string // more files from the archive, with their destinations
+	Program     bool              // make it executable
 }
 
 // Fetch downloads a, unless Dest already has the right contents.
@@ -47,20 +49,44 @@ func Fetch(a Asset) error {
 	if got := checksum(data); got != a.SHA256 {
 		return fmt.Errorf("checksum is %s, expected %s", got, a.SHA256)
 	}
+	for member, dest := range a.Also {
+		more, err := extract(data, path.Ext(a.URL), member)
+		if err != nil {
+			return err
+		}
+		if err := write(dest, more, 0o644); err != nil {
+			return err
+		}
+	}
 	if a.Member != "" {
 		if data, err = extract(data, path.Ext(a.URL), a.Member); err != nil {
 			return err
 		}
 	}
-	if err := os.MkdirAll(filepath.Dir(a.Dest), 0o755); err != nil {
-		return err
-	}
-	fmt.Println("downloaded:", a.Dest)
 	mode := os.FileMode(0o644)
 	if a.Program {
 		mode = 0o755
 	}
-	return os.WriteFile(a.Dest, data, mode)
+	return write(a.Dest, data, mode)
+}
+
+func write(dest string, data []byte, mode os.FileMode) error {
+	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		return err
+	}
+	fmt.Println("downloaded:", dest)
+	return os.WriteFile(dest, data, mode)
+}
+
+// Present reports whether all files of a are there. It does not compare them.
+func Present(a Asset) bool {
+	for _, dest := range a.Also {
+		if _, err := os.Stat(dest); err != nil {
+			return false
+		}
+	}
+	_, err := os.Stat(a.Dest)
+	return err == nil
 }
 
 func checksum(data []byte) string {
@@ -102,7 +128,7 @@ func extract(archive []byte, ext, member string) ([]byte, error) {
 			return nil, err
 		}
 		// The debug symbols folder holds a file with the same name.
-		if h.Typeflag == tar.TypeReg && path.Base(h.Name) == member && path.Base(path.Dir(h.Name)) == "lib" {
+		if h.Typeflag == tar.TypeReg && path.Base(h.Name) == member && !strings.Contains(h.Name, ".dSYM/") {
 			return io.ReadAll(tr)
 		}
 	}

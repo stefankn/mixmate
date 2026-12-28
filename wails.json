@@ -6,7 +6,8 @@
   "frontend:build": "go run ../tools/css",
   "info": {
     "productName": "Mixmate",
-    "productVersion": "0.1.0",
+    "productVersion": "0.0.0",
+    "copyright": "© 2026 stefankn",
     "comments": "Finds tracks that fit together in a megamix"
   }
 }

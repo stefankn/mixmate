@@ -24,6 +24,41 @@ build:
 run: build
     open build/bin/Mixmate.app
 
+# make a zip file of the app for this computer in dist/
+[group('app')]
+package:
+    go run ./tools/package
+
+# tag a version and push it, so GitHub makes a draft release, e.g. just release 0.1.0
+[group('app')]
+release version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    die() { echo "release: $*" >&2; exit 1; }
+
+    version={{ quote(version) }}
+    version="${version#v}"
+    [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "'$version' is not a version like 0.1.0"
+    tag="v$version"
+
+    [[ "$(git rev-parse --abbrev-ref HEAD)" == main ]] || die "switch to main first"
+    [[ -z "$(git status --porcelain)" ]] || die "there are uncommitted changes; commit them first"
+    git fetch --quiet --tags origin main
+    [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || die "main differs from GitHub; push or pull first"
+    ! git rev-parse -q --verify "refs/tags/$tag" > /dev/null || die "$tag already exists"
+    secrets=$(gh secret list --json name --jq '.[].name')
+    for name in MACOS_SIGN_P12 MACOS_SIGN_PASSWORD MACOS_NOTARY_KEY MACOS_NOTARY_KEY_ID MACOS_NOTARY_ISSUER_ID; do
+        grep -qx "$name" <<< "$secrets" || die "the GitHub secret $name is missing; see CLAUDE.md"
+    done
+    just test
+
+    read -r -p "Tag $(git rev-parse --short HEAD) as $tag and push it? [y/N] " answer
+    [[ "$answer" == [yY] ]] || die "cancelled; nothing was tagged"
+    git tag -a "$tag" -m "Mixmate $version"
+    git push origin "$tag"
+    echo "GitHub is building $tag: https://github.com/stefankn/mixmate/actions"
+    echo "The draft appears at https://github.com/stefankn/mixmate/releases"
+
 # check the code and run all tests
 [group('code')]
 test:

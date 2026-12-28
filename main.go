@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"embed"
+	"fmt"
 	"io/fs"
 	"log"
 	"net/http"
@@ -24,6 +25,13 @@ import (
 var frontend embed.FS
 
 func main() {
+	// tools/package uses this to try a finished package.
+	if len(os.Args) == 2 && os.Args[1] == "-check" {
+		if err := check(); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	pages, err := fs.Sub(frontend, "frontend")
 	if err != nil {
 		log.Fatal(err)
@@ -58,16 +66,41 @@ func main() {
 	}
 }
 
+// check runs the model on silence, without opening a window.
+func check() error {
+	loaded, err := loadModel()
+	if err != nil {
+		return err
+	}
+	defer loaded.Close()
+	patches, err := loaded.Patches(make([]float32, 3*16000))
+	if err != nil {
+		return err
+	}
+	fmt.Printf("the model works: %d patches\n", len(patches))
+	return nil
+}
+
 // loadAnalyzer opens the model, which takes a moment, so it only happens when
 // there is something to analyse.
 func loadAnalyzer() (library.Analyzer, error) {
-	assets := assetsFolder()
-	loaded, err := model.Load(filepath.Join(assets, filepath.FromSlash(model.RuntimeFile())),
-		filepath.Join(assets, "models", model.ModelName+".onnx"))
+	loaded, err := loadModel()
 	if err != nil {
 		return nil, err
 	}
 	return library.WithModel(loaded), nil
+}
+
+func loadModel() (*model.Model, error) {
+	assets, err := packedAssets()
+	if err != nil {
+		return nil, err
+	}
+	if assets == "" {
+		assets = assetsFolder()
+	}
+	return model.Load(filepath.Join(assets, filepath.FromSlash(model.RuntimeFile())),
+		filepath.Join(assets, "models", model.ModelName+".onnx"))
 }
 
 // assetsFolder finds the model and ONNX Runtime. A packaged Mac app has them in

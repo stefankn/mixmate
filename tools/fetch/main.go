@@ -3,6 +3,7 @@
 package main
 
 import (
+	"flag"
 	"log"
 	"runtime"
 
@@ -25,23 +26,35 @@ var runtimes = map[string]download.Asset{
 		SHA256: "1031b36dd3bdaa8d976a6130d9cf2a05e9be320b93ae804f8427b91dc3432afc",
 		Member: "libonnxruntime.1.31.0.dylib",
 		Dest:   "assets/onnxruntime/darwin-arm64/libonnxruntime.dylib",
+		Also:   licenses("assets/onnxruntime/darwin-arm64/"),
 	},
 	"windows/amd64": {
 		URL:    ortRelease + "onnxruntime-win-x64-1.31.0.zip",
 		SHA256: "3958d8a44984160692c1b4ffd0de3cb48f8c39f9d34bb31e433db06e30b82195",
 		Member: "onnxruntime.dll",
 		Dest:   "assets/onnxruntime/windows-amd64/onnxruntime.dll",
+		Also:   licenses("assets/onnxruntime/windows-amd64/"),
 	},
+}
+
+// licenses must be passed on with ONNX Runtime; see tools/package.
+func licenses(folder string) map[string]string {
+	return map[string]string{"LICENSE": folder + "LICENSE", "ThirdPartyNotices.txt": folder + "ThirdPartyNotices.txt"}
 }
 
 func main() {
 	log.SetFlags(0)
+	missing := flag.Bool("missing", false, "only download files that are not there yet")
+	flag.Parse()
 	platform := runtime.GOOS + "/" + runtime.GOARCH
 	ort, ok := runtimes[platform]
 	if !ok {
 		log.Fatalf("no ONNX Runtime configured for %s", platform)
 	}
 	for _, a := range []download.Asset{model, ort} {
+		if *missing && download.Present(a) {
+			continue
+		}
 		if err := download.Fetch(a); err != nil {
 			log.Fatalf("%s: %v", a.Dest, err)
 		}
