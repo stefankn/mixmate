@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mixmate</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="welcome" hidden>
+  <h1>Find tracks that fit together</h1>
+  <p>Choose the folder with your music. Mixmate listens to every track and works out its tempo, key, energy and sound. Your music stays on this computer and is never changed.</p>
+  <button class="primary" data-do="ChooseFolder">Choose music folder</button>
+</main>
+
+<div id="library" hidden>
+  <header>
+    <div>
+      <h1 id="name"></h1>
+      <p id="summary"></p>
+    </div>
+    <button data-do="Scan" id="scan">Check for new music</button>
+    <button data-do="ChooseFolder">Change folder</button>
+  </header>
+
+  <section id="progress" hidden>
+    <div>
+      <p id="progress-text" role="status"></p>
+      <progress id="bar"></progress>
+    </div>
+    <button data-do="Cancel" id="cancel">Cancel</button>
+  </section>
+
+  <div id="scroll">
+    <table id="tracks" hidden>
+      <thead><tr><th>Title</th><th>Artist</th><th class="number">BPM</th><th>Key</th><th>Energy</th><th class="number">Length</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<aside id="problem" role="alert" hidden>
+  <p id="problem-text"></p>
+  <details><summary>Details</summary><pre id="problem-details"></pre></details>
+</aside>
+
+<details id="failures" hidden>
+  <summary id="failures-title"></summary>
+  <ul></ul>
+</details>
+<script src="app.js"></script>
+</body>
+</html>

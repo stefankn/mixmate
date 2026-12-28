@@ -10,3 +10,6 @@
 __pycache__/
 # Results of `go run ./cmd/analyze`.
 /.mixmate/
+
+# Built by Wails.
+/build/bin/

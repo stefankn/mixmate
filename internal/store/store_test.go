@@ -75,3 +75,42 @@ func TestCurrent(t *testing.T) {
 		}
 	}
 }
+
+func TestUpgradeKeepsTracks(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "library.db")
+	all := migrations
+	defer func() { migrations = all }()
+
+	migrations = all[:1]
+	s, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Save(example("/a.mp3"), "m"); err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+
+	migrations = all
+	if s, err = Open(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetSetting("folder", "x"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetSetting("folder", "/music"); err != nil {
+		t.Fatal(err)
+	}
+	folder, err := s.Setting("folder")
+	missing, err2 := s.Setting("other")
+	tracks, err3 := s.Tracks("m")
+	if err != nil || err2 != nil || err3 != nil || folder != "/music" || missing != "" || len(tracks) != 1 {
+		t.Errorf("got %q, %q, %d tracks; %v %v %v", folder, missing, len(tracks), err, err2, err3)
+	}
+	s.Close()
+
+	migrations = all[:1]
+	if _, err := Open(path); err == nil {
+		t.Error("an older app opened a newer database")
+	}
+}

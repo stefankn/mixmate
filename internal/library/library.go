@@ -29,7 +29,7 @@ type Analyzer func(store.File) (store.Track, error)
 
 // Progress is called after each file, from one goroutine at a time. err is set
 // if the file was skipped because it could not be read or analysed.
-type Progress func(path string, done, total int, err error)
+type Progress func(t store.Track, done, total int, err error)
 
 // Files lists the music files under root, without separated vocals and other
 // stems.
@@ -68,19 +68,29 @@ func Files(root string) ([]store.File, error) {
 	return withoutStems(out), err
 }
 
+// Pending returns the files that are new, changed, or were analysed by an older
+// version.
+func Pending(s *store.Store, files []store.File) ([]store.File, error) {
+	var out []store.File
+	for _, f := range files {
+		current, err := s.Current(f, AnalysisVersion)
+		if err != nil {
+			return nil, err
+		}
+		if !current {
+			out = append(out, f)
+		}
+	}
+	return out, nil
+}
+
 // Update analyses the files that are new or changed. A file that fails is
 // recorded with its error and does not stop the others. Results are saved one
 // by one, so cancelling keeps what is finished.
 func Update(ctx context.Context, s *store.Store, files []store.File, analyze Analyzer, progress Progress) error {
-	var todo []store.File
-	for _, f := range files {
-		current, err := s.Current(f, AnalysisVersion)
-		if err != nil {
-			return err
-		}
-		if !current {
-			todo = append(todo, f)
-		}
+	todo, err := Pending(s, files)
+	if err != nil {
+		return err
 	}
 
 	ctx, cancel := context.WithCancelCause(ctx)
@@ -111,7 +121,7 @@ func Update(ctx context.Context, s *store.Store, files []store.File, analyze Ana
 				mu.Lock()
 				done++
 				if progress != nil {
-					progress(f.Path, done, len(todo), failure)
+					progress(t, done, len(todo), failure)
 				}
 				mu.Unlock()
 			}

@@ -1,0 +1,73 @@
+:root {
+  color-scheme: light dark;
+  --back: light-dark(#ffffff, #17181c);
+  --raised: light-dark(#f3f3f5, #202127);
+  --ink: light-dark(#1b1c20, #ececf0);
+  --soft: light-dark(#62646d, #a0a2ad);
+  --line: light-dark(#dfe0e4, #33343c);
+  --accent: light-dark(#c2185b, #f0588f);
+  --on-accent: light-dark(#ffffff, #1c0a12);
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: flex; flex-direction: column;
+  background: var(--back); color: var(--ink);
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  user-select: none; -webkit-user-select: none; cursor: default;
+}
+h1, p { margin: 0; }
+h1 { font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
+
+button {
+  font: inherit; color: inherit; background: var(--raised);
+  border: 1px solid var(--line); border-radius: 6px; padding: 6px 14px;
+  white-space: nowrap;
+}
+button:hover:enabled { border-color: var(--soft); }
+button:disabled { opacity: .5; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-size: 16px; font-weight: 600; padding: 10px 22px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+#welcome { margin: auto; padding: 32px; max-width: 34rem; text-align: center; }
+#welcome h1 { font-size: 32px; line-height: 1.15; text-wrap: balance; }
+#welcome p { margin: 16px 0 28px; font-size: 16px; color: var(--soft); text-wrap: pretty; }
+
+#library { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+header { display: flex; align-items: center; gap: 8px; padding: 16px 20px; }
+header div { flex: 1; }
+#summary { color: var(--soft); }
+
+#progress { display: flex; align-items: center; gap: 20px; padding: 12px 20px; background: var(--raised); border-block: 1px solid var(--line); }
+#progress div { flex: 1; }
+progress { display: block; width: 100%; height: 6px; margin-top: 6px; accent-color: var(--accent); }
+
+#scroll { flex: 1; overflow: auto; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+th { position: sticky; top: 0; z-index: 1; background: var(--back); box-shadow: inset 0 -1px var(--line); color: var(--soft); font-weight: 500; text-align: start; }
+th, td { padding: 7px 10px; }
+th:first-child, td:first-child { padding-inline-start: 20px; }
+th:last-child, td:last-child { padding-inline-end: 20px; }
+td { border-bottom: 1px solid var(--line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+td:first-child { font-weight: 500; }
+th:nth-child(1) { width: 34%; }
+th:nth-child(2) { width: 24%; }
+.number { text-align: end; font-variant-numeric: tabular-nums; }
+/* Camelot codes get the wheel's colours, so neighbouring keys look alike. */
+.key { display: inline-block; min-width: 38px; padding: 0 6px; margin-inline-end: 8px; border-radius: 4px; text-align: center; font-variant-numeric: tabular-nums; background: hsl(var(--hue) 65% 82%); color: #1b1c20; }
+.key.unsure { background: none; color: inherit; box-shadow: inset 0 0 0 1px var(--line); }
+.energy { display: block; height: 6px; border-radius: 3px; background: var(--line); }
+.energy i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+
+#problem { margin: auto 20px 20px; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; }
+#failures { padding: 10px 20px; border-top: 1px solid var(--line); max-height: 40%; overflow: auto; flex: none; }
+#failures ul { margin: 8px 0 0; padding: 0; list-style: none; }
+#failures li { padding: 4px 0; }
+#failures span { color: var(--soft); }
+summary { color: var(--soft); }
+pre { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; user-select: text; -webkit-user-select: text; }
+
+@media (max-width: 760px) {
+  th:nth-child(5), td:nth-child(5) { display: none; }
+}

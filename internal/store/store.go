@@ -17,9 +17,9 @@ import (
 	"github.com/stefankn/mixmate/internal/section"
 )
 
-const schemaVersion = 1
-
-const schema = `
+// migrations bring a database up to date, one version each. Never change one
+// that has been released; add a new one.
+var migrations = []string{`
 CREATE TABLE tracks (
 	id       INTEGER PRIMARY KEY,
 	path     TEXT NOT NULL UNIQUE,
@@ -52,7 +52,12 @@ CREATE TABLE embeddings (
 	model   TEXT NOT NULL,
 	vector  BLOB NOT NULL, -- little-endian float32
 	PRIMARY KEY (section, model)
-);`
+);`, `
+CREATE TABLE settings (
+	name  TEXT PRIMARY KEY,
+	value TEXT NOT NULL
+);`,
+}
 
 // File identifies one version of a music file.
 type File struct {
@@ -115,17 +120,19 @@ func (s *Store) migrate() error {
 	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	switch version {
-	case schemaVersion:
-		return nil
-	case 0:
-		return s.transaction(func(tx *sql.Tx) error {
-			_, err := tx.Exec(fmt.Sprintf("%s\nPRAGMA user_version = %d;", schema, schemaVersion))
+	if version > len(migrations) {
+		return fmt.Errorf("database version %d is newer than this app", version)
+	}
+	for ; version < len(migrations); version++ {
+		err := s.transaction(func(tx *sql.Tx) error {
+			_, err := tx.Exec(fmt.Sprintf("%s\nPRAGMA user_version = %d;", migrations[version], version+1))
 			return err
 		})
-	default:
-		return fmt.Errorf("unknown database version %d", version)
+		if err != nil {
+			return err
+		}
 	}
+	return nil
 }
 
 func (s *Store) transaction(f func(*sql.Tx) error) error {
@@ -256,6 +263,23 @@ func (s *Store) Tracks(model string) ([]Track, error) {
 		}
 	}
 	return out, parts.Err()
+}
+
+// Setting returns a saved setting, or an empty string.
+func (s *Store) Setting(name string) (string, error) {
+	var value string
+	err := s.db.QueryRow("SELECT value FROM settings WHERE name = ?", name).Scan(&value)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return value, err
+}
+
+// SetSetting saves a setting.
+func (s *Store) SetSetting(name, value string) error {
+	_, err := s.db.Exec(`INSERT INTO settings (name, value) VALUES (?, ?)
+		ON CONFLICT (name) DO UPDATE SET value = excluded.value`, name, value)
+	return err
 }
 
 func encode(v []float32) []byte {

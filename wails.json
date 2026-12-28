@@ -1,0 +1,11 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "Mixmate",
+  "outputfilename": "Mixmate",
+  "frontend:dir": "frontend",
+  "info": {
+    "productName": "Mixmate",
+    "productVersion": "0.1.0",
+    "comments": "Finds tracks that fit together in a megamix"
+  }
+}

@@ -68,12 +68,12 @@ func run(folder, db, assets, pairs string, top, listen int, w match.Weights) err
 		return fmt.Errorf("%w (run: go run ./tools/fetch)", err)
 	}
 	defer model.Close()
-	err = library.Update(ctx, s, files, library.WithModel(model), func(path string, done, total int, err error) {
+	err = library.Update(ctx, s, files, library.WithModel(model), func(t store.Track, done, total int, err error) {
 		status := "analysed"
 		if err != nil {
 			status = "skipped (" + err.Error() + ")"
 		}
-		log.Printf("%d/%d %s %s", done, total, status, filepath.Base(path))
+		log.Printf("%d/%d %s %s", done, total, status, filepath.Base(t.Path))
 	})
 	if err != nil {
 		return err

@@ -12,16 +12,19 @@ and findings here; keep the plan in line with them.
 ## Status (28 December 2026)
 
 - Step 1, prove the model in Go: done, on macOS and Windows.
-- Step 2, find good matches: tempo, key, energy, storage and scoring work.
-  The models are compared and there is a test set of 13 known pairs. Still to
-  do: get more known pairs into the top 10, and let Stefan judge suggestions
-  by ear.
+- Step 2, find good matches: done. Stefan agreed on 28 December 2026 that the
+  listening test is good enough, although the known pairs are not all in the
+  top 10. Ratings from the app are the next source for tuning.
+- Step 3, build the app: the window, folder picker, analysis progress and a plain
+  track list are written; Stefan has not checked them yet. Still to do: search
+  and sorting, matches with sliders and thumbs, preview, corrections, the map.
 
 ## Commands
 
 ```
 go run ./tools/fetch                       # download the model and ONNX Runtime
 go test ./...
+go run github.com/wailsapp/wails/v2/cmd/wails@v2.17.5 build -skipbindings   # makes build/bin/Mixmate.app
 go run ./cmd/analyze testdata/tracks       # analyse and print the top 10 per track
 go run ./cmd/analyze -pairs testdata/pairs.txt testdata/tracks   # ranks of known pairs
 go run ./cmd/analyze -listen 20 -pairs testdata/pairs.txt <folder>   # blind listening test in .mixmate/
@@ -52,6 +55,14 @@ tools/reference/.venv/bin/python tools/reference/features.py    # tempo, key
 
 ## Decisions
 
+- **The interface is plain HTML, CSS and JavaScript** in `frontend/`, without a
+  framework, npm or a build step. `app.go` holds the logic and knows nothing about
+  windows, so it is tested without one; `main.go` connects it to Wails.
+- **One `State` for the whole interface.** The backend only signals that something
+  changed, and the page then asks for `State` at most twice a second.
+- **The app keeps its own database** in the user's app data folder, under
+  `Mixmate`. `cmd/analyze` uses `.mixmate/` in the project.
+- **Database changes** go in a new entry of `migrations` in `internal/store`.
 - **Tempo never hides a match.** The plan had a hard limit of 8% stretch.
   Stefan often changes tempo at the transition, and both first known pairs need
   more: 17% and 26%. The tempo score now falls gradually, and 8% only separates
