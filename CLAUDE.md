@@ -17,10 +17,9 @@ and findings here; keep the plan in line with them.
   top 10. Ratings from the app are the next source for tuning.
 - Step 3, build the app: done. Stefan confirmed on 28 December 2026 that the
   preview, "Show file", the corrections and the map work.
-- Step 4, package for friends: `just package` and the release workflow work. In a
-  trial run on 28 December 2026 GitHub built both packages, the Mac app was
-  notarised, and both passed `-check`. The About window is made. Still to do: a test
-  on a Mac and a Windows PC without developer tools, and a first `just release`.
+- Step 4, package for friends: the packages are ready. Stefan tried both on
+  28 December 2026, made by GitHub, and they work: the notarised Mac app and the
+  Windows app. Still to do: the first `just release`.
 
 ## Commands
 
@@ -83,7 +82,8 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   version. `tools/package` does the work, also for `just package`. The version comes
   from the tag; `wails.json` says 0.0.0. Only numbers are allowed (0.1.0), because
   Windows won't start an app with another version in its manifest. The release stays
-  a draft until Stefan publishes it. The repository is public since 28 December 2026.
+  a draft until Stefan publishes it. If GitHub has no Mac free, the Mac job fails after
+  15 minutes without running; rerun only that job (`gh run rerun <id> --failed`). The repository is public since 28 December 2026.
 - **The Mac app is signed and notarised** with the secrets `MACOS_SIGN_P12`,
   `MACOS_SIGN_PASSWORD`, `MACOS_NOTARY_KEY`, `MACOS_NOTARY_KEY_ID` and
   `MACOS_NOTARY_ISSUER_ID`, the same as in `stefankn/runway`. Windows is not signed.
