@@ -87,8 +87,19 @@ tools/reference/.venv/bin/python tools/reference/features.py    # tempo, key
 - **Pitch profiles can lean towards some notes.** High octaves hold more peaks
   per note, so an abrupt upper limit made every song look like G. `pitchWeight`
   prevents this and `TestNoiseFavoursNoNote` guards it.
-- **Eight tracks are too few to judge matches or tune weights.** Every other
-  track is in the top 10.
+- **First test on 88 files** (`~/Documents/Ableton/Pop`, default weights). Stronger
+  and Genie in a Bottle rank 8th and 10th for each other. My Love Is Your Love
+  and The Tide Is High rank 29th and 52nd, and no single weight fixes that: on
+  sound alone they are 27th and 50th. Two pairs are too few to tune weights.
+- **Stefan's own mix as a test** (`Pop3.als`, 2022, 14 transitions, each ranked in
+  both directions among 87 files). 10 of 28 ranks are in the top 10 and the
+  median is 18.5; guessing would give about 3 and 44. Sound and tempo help most.
+  Key alone does worse than guessing (median 56), so its 25% weight is in doubt.
+  This is one mix: not enough to set weights on.
+- **How that mix is built:** songs overlap for 4 to 30 bars (median 13), no clip is
+  transposed, and the project tempo moves between 78 and 115 BPM.
+- **Stems and other versions of a song crowd the results.** That folder has
+  vocals, accompaniment, instrumentals and duplicates, which fill top places.
 
 ## Known good pairs
 
