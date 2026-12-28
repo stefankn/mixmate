@@ -2,6 +2,7 @@ name: test
 on:
   # Documentation can't break the tests. A push that also changes code does run.
   push:
+    branches: ["**"] # not for tags: the release workflow runs the same tests
     paths-ignore: ["**.md"]
   pull_request:
     paths-ignore: ["**.md"]
