@@ -31,7 +31,8 @@ type Analyzer func(store.File) (store.Track, error)
 // if the file was skipped because it could not be read or analysed.
 type Progress func(path string, done, total int, err error)
 
-// Files lists the music files under root.
+// Files lists the music files under root, without separated vocals and other
+// stems.
 func Files(root string) ([]store.File, error) {
 	root, err := filepath.Abs(root)
 	if err != nil {
@@ -64,7 +65,7 @@ func Files(root string) ([]store.File, error) {
 		out = append(out, store.File{Path: path, Size: info.Size(), Modified: info.ModTime().UnixNano()})
 		return nil
 	})
-	return out, err
+	return withoutStems(out), err
 }
 
 // Update analyses the files that are new or changed. A file that fails is

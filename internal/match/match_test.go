@@ -53,7 +53,7 @@ func TestKeyScore(t *testing.T) {
 
 func TestRank(t *testing.T) {
 	item := func(tempo float64, x, y float32) Item {
-		return Item{features.Summary{Tempo: tempo, KeyConfidence: 1}, []float32{x, y}}
+		return Item{Summary: features.Summary{Tempo: tempo, KeyConfidence: 1}, Embedding: []float32{x, y}}
 	}
 	library := []Item{item(120, 1, 0), item(170, 0, 1), item(121, 1, 0), item(160, 0.8, 0.6)}
 	got := Rank(library, 0, DefaultWeights)
@@ -72,5 +72,16 @@ func TestRank(t *testing.T) {
 	}
 	if one := Rank(library[:1], 0, DefaultWeights); len(one) != 0 {
 		t.Errorf("a library of one matched %+v", one)
+	}
+}
+
+func TestRankGroupsVersions(t *testing.T) {
+	item := func(song int, x, y float32) Item {
+		return Item{Summary: features.Summary{Tempo: 120}, Embedding: []float32{x, y}, Song: song}
+	}
+	library := []Item{item(1, 1, 0), item(1, 1, 0), item(2, 0.6, 0.8), item(2, 0.8, 0.6), item(3, 0, 1)}
+	got := Rank(library, 0, DefaultWeights)
+	if len(got) != 2 || got[0].Index != 3 || got[1].Index != 4 {
+		t.Errorf("got %+v", got)
 	}
 }

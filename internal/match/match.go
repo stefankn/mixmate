@@ -14,6 +14,7 @@ import (
 type Item struct {
 	features.Summary
 	Embedding []float32
+	Song      int // versions of one song share a number; 0 if unknown
 }
 
 // Weights say how much each part counts. They need not add up to 1.
@@ -57,7 +58,9 @@ func (m Match) Transition() string {
 	return fmt.Sprintf("%s, %.0f%%: %.1f to %.1f BPM%s", kind, 100*m.Stretch, m.from, m.to*m.factor, at)
 }
 
-// Rank scores every other item in the library against item query, best first.
+// Rank scores the rest of the library against item query, best first. It leaves
+// out other versions of the same song, and keeps only the best version of each
+// match.
 func Rank(library []Item, query int, w Weights) []Match {
 	summaries := make([]features.Summary, len(library))
 	for i, it := range library {
@@ -69,7 +72,7 @@ func Rank(library []Item, query int, w Weights) []Match {
 	var out []Match
 	var similarity []float64
 	for i, it := range library {
-		if i == query {
+		if i == query || (it.Song != 0 && it.Song == q.Song) {
 			continue
 		}
 		m := Match{Index: i, Similarity: embed.Dot(q.Embedding, it.Embedding), from: q.Tempo, to: it.Tempo}
@@ -88,7 +91,18 @@ func Rank(library []Item, query int, w Weights) []Match {
 		}
 	}
 	sort.SliceStable(out, func(a, b int) bool { return out[a].Score > out[b].Score })
-	return out
+
+	seen := map[int]bool{}
+	best := out[:0]
+	for _, m := range out {
+		song := library[m.Index].Song
+		if song != 0 && seen[song] {
+			continue
+		}
+		seen[song] = true
+		best = append(best, m)
+	}
+	return best
 }
 
 // tempoScore uses the smallest stretch at normal, half or double tempo. The

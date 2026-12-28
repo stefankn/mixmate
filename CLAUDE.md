@@ -24,6 +24,7 @@ go run ./tools/fetch                       # download the model and ONNX Runtime
 go test ./...
 go run ./cmd/analyze testdata/tracks       # analyse and print the top 10 per track
 go run ./cmd/analyze -pairs testdata/pairs.txt testdata/tracks   # ranks of known pairs
+go run ./cmd/analyze -listen 20 -pairs testdata/pairs.txt <folder>   # blind listening test in .mixmate/
 ```
 
 Reference values from Essentia (developer tool only, needs Python 3.14):
@@ -59,6 +60,13 @@ tools/reference/.venv/bin/python tools/reference/features.py    # tempo, key
 - **The style model stays** (`discogs-effnet-bsdynamic-1`). The relationship
   model (`discogs_multi_embeddings-effnet-bs64-1`) is not clearly better on the
   known pairs, and it only takes batches of exactly 64 patches.
+- **Stems are skipped and versions are grouped.** Stem files such as
+  `accompaniment` are ignored in a folder that also has `vocals`. Tracks with the
+  same title, apart from brackets, and a shared artist word are one song: a song
+  never matches itself, and only its best version is listed.
+- **Judge by blind listening.** `analyze -listen` mixes suggestions from the top 3
+  with random pairs. Do not reveal `.mixmate/listening-key.json` before Stefan has
+  rated them.
 - **Own resampler** (`internal/audio/resample.go`). beep's only interpolates, so
   treble folds back into the audio.
 - **go-mp3 directly for MP3.** beep uses the same decoder but reads one sample
@@ -95,9 +103,11 @@ tools/reference/.venv/bin/python tools/reference/features.py    # tempo, key
   and Genie in a Bottle rank 8th and 10th for each other. My Love Is Your Love
   and The Tide Is High rank 29th and 52nd, and no single weight fixes that: on
   sound alone they are 27th and 50th. Two pairs are too few to tune weights.
-- **Baseline to beat:** 8 of 26 ranks in the top 10, median 24.5 (13 pairs in the
-  Pop folder, each ranked in both directions among 87 files, default weights).
-  Guessing would give about 3 and 44.
+- **Baseline to beat:** 8 of 26 ranks in the top 10, median 22.5 (13 pairs in the
+  Pop folder, each ranked in both directions among 72 other songs, default
+  weights). Guessing would give about 4 and 36. Older results below were ranked
+  among 87 files, before stems and versions were left out; their baseline was 8
+  and 24.5.
 - **Stefan's own mix as a test** (`Pop3.als`, 2022). 12 of the 13 pairs are its
   transitions; Stefan rejected the last two, from Escape onwards. Sound and tempo
   help most. Key alone does worse than guessing (median 51), but leaving it out
@@ -107,10 +117,21 @@ tools/reference/.venv/bin/python tools/reference/features.py    # tempo, key
   track, artist, label or release got 5 to 9 and 20.5 to 35. No difference is
   larger than chance with this few pairs. All have ONNX files in Essentia's
   download folder, although its web page does not list them.
+- **First blind listening test** (28 December 2026, `testdata/ratings.txt`). Of 10
+  suggestions, 6 were good, 4 maybe and none bad. Of 10 random pairs, 4 were
+  good, 3 maybe and 3 bad; the bad ones ranked 50, 56 and 60 of 72. Promising,
+  but this gap could still be chance (about 1 in 9). Many random pairs from this
+  folder work, so a low rank for a known pair does not mean the list is wrong.
+- **Matching 30-second sections by sound does not help.** Four ways of comparing
+  sections (best pair, mean of the best three, each part with its best, last
+  third to first third) gave 6 or 7 of 26 in the top 10 and medians of 26 to
+  29.5, against 8 and 24.5 for whole songs. The parts Stefan really overlapped
+  in `Pop3.als` are no more alike than other parts of the same songs (mean
+  percentile 50, chance is 50). Only sound was compared per section, not tempo,
+  key, energy or vocals. Settle this before starting step 5.
 - **How that mix is built:** songs overlap for 4 to 30 bars (median 13), no clip is
-  transposed, and the project tempo moves between 78 and 115 BPM.
-- **Stems and other versions of a song crowd the results.** That folder has
-  vocals, accompaniment, instrumentals and duplicates, which fill top places.
+  transposed, and the project tempo moves between 78 and 115 BPM. The incoming
+  song mostly enters within its first 20%.
 
 ## Known good pairs
 

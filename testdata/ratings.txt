@@ -1,0 +1,23 @@
+# Blind ratings by Stefan: rating | source | rank at the time | first | second
+# Not in pairs.txt, because Mixmate chose the suggestions itself.
+# Test 1, 28 December 2026, default weights, ~/Documents/Ableton/Pop
+bad | random | 50 | 014. Crazytown - Butterfly.mp3 | 01 - Jennifer Paige - Crush.wav
+bad | random | 60 | 1998 - 048 - Solid Harmony - I'll Be There For You.mp3 | 01 - Gigi D'Agostino - L'Amour Toujours (L'Amour Version).wav
+maybe | suggestion | 3 | 1997 - 001 - Puff Daddy - I'll Be Missing You.mp3 | 1996 - 021 - Mark Morrison - Return Of The Mack.mp3
+good | suggestion | 3 | 031. Enrique Iglesias - Escape.mp3 | 017. No Doubt - It's My Life.mp3
+maybe | suggestion | 3 | 01 - Jessica - How Will I Know (Who You Are).wav | 067. Britney Spears - Lucky.mp3
+good | suggestion | 1 | 1998 - 067 - Alanis Morissette - Thank You.mp3 | 01 - Dido - Don't Leave Home.wav
+maybe | random | 27 | 049. Christina Aguilera - Come On Over.mp3 | 003. Atomic Kitten - Whole Again.mp3
+good | suggestion | 2 | 1999 - 008 - Whitney Houston - My Love Is Your Love.mp3 | 1997 - 064 - Ginuwine - When Doves Cry.mp3
+good | random | 43 | 01 - Meja - All 'Bout The Money.wav | 01 - Total Touch - I'll Say Goodbye (Radio Edit).wav
+good | suggestion | 2 | 014. Melanie C & Lisa 'Left Eye' Lopez - Never Be The Same Again.mp3 | 029. Sugababes - Stronger.mp3
+maybe | random | 12 | 072. Avril Lavigne - I'm With You.mp3 | 1997 - 018 - Hanson - Mmmbop.mp3
+maybe | random | 14 | 002. Shakira - Whenever, Wherever.mp3 | 098. Phil Collins - Can't Stop Loving You.mp3
+bad | random | 56 | 018. Britney Spears - Oops!... I Did It Again.mp3 | 01 - Cher - Believe (Album Version).wav
+maybe | suggestion | 3 | 1997 - 085 - Eternal - Angel Of Mine.mp3 | 083. All Saints - Pure Shores.mp3
+good | suggestion | 3 | 022. Aaliyah - Try Again.mp3 | 006. Mary Mary - Shackles (Praise You).mp3
+good | random | 51 | 1999 - 095 - Celine Dion - That's The Way It Is.mp3 | 006. Atomic Kitten - The Tide Is High (Get The Feeling).mp3
+good | random | 16 | 1996 - 024 - Mr. President - Coco Jamboo.mp3 | 020. Melanie C - I Turn To You.mp3
+good | random | 43 | 056. Christina Aguilera - What A Girl Wants.mp3 | 01-ricky_martin_feat._meja-private_emotion.flac
+good | suggestion | 2 | 1996 - 001 - Los Del Rio - Macarena (Remix).mp3 | 013. Jennifer Lopez - Ain't It Funny.mp3
+maybe | suggestion | 3 | 01 - Imaani - Where Are You (Single Version).wav | 01 - Wes - Alane (Radio Mix).wav
