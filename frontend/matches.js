@@ -37,7 +37,7 @@ async function loadMatches(fromTop) {
     chosen.tempoCorrected || chosen.keyCorrected ? " · " + text("corrected") : "",
     ...["intro", "outro"].filter(edge => chosen[edge].seconds).map(edge => " · " + edgeAbout(chosen, edge)));
   $("chosen-about").title = $("chosen-about").textContent;
-  $("list").replaceChildren(...result.matches.map(matchRow));
+  $("list").replaceChildren(...result.matches.map(m => matchRow(m)));
   $("no-matches").hidden = result.matches.length > 0;
   $("no-matches").textContent = text(options.blendOnly ? "noneInTempo" : "noneAtAll");
   if (fromTop) $("matches").querySelector(".scroll").scrollTop = 0;
@@ -79,9 +79,16 @@ function transition(m) {
     (m.factor === 0.5 ? text("halfOf", own) : m.factor === 2 ? text("doubleOf", own) : "");
 }
 
-function matchRow(m, i) {
+// scoreHue runs from red at 40% through orange at 60% to green at 80%. Real scores
+// mostly lie in that range; spread over 0 to 100%, nearly all would look green.
+function scoreHue(score) {
+  const s = Math.max(0.4, Math.min(0.8, score));
+  return Math.round(s < 0.6 ? (s - 0.4) / 0.2 * 32 : 32 + (s - 0.6) / 0.2 * 98);
+}
+
+function matchRow(m) {
   const t = m.track, li = element("li", undefined,
-    "grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-base-300 px-5 py-2.5 md:grid-cols-[1.75rem_minmax(0,1fr)_14rem_auto] not-[.playing]:even:bg-base-200 [&.playing]:bg-primary/15");
+    "grid grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-base-300 px-5 py-2.5 md:grid-cols-[2.75rem_minmax(0,1fr)_14rem_auto] not-[.playing]:even:bg-base-200 [&.playing]:bg-primary/15");
   li.dataset.path = t.path;
 
   const song = element("div"), name = element("p", undefined, "truncate"),
@@ -112,7 +119,11 @@ function matchRow(m, i) {
   open.addEventListener("click", () => openMatches(t.path));
   actions.append(play, thumbButton(1, text("worksWell"), m), thumbButton(-1, text("worksBadly"), m), open);
 
-  li.append(element("span", i + 1, "text-right text-base-content/70 tabular-nums"), song, parts, actions);
+  const score = element("span", Math.round(m.score * 100) + "%", 
+    "flex items-center justify-center self-stretch rounded-field bg-[hsl(var(--hue)_75%_75%)] font-semibold text-black tabular-nums");
+  score.style.setProperty("--hue", scoreHue(m.score));
+  score.title = text("scoreTitle");
+  li.append(score, song, parts, actions);
   return li;
 }
 

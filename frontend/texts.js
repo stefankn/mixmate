@@ -79,7 +79,8 @@ const texts = {
     helpKey: "hoe goed de toonsoorten samengaan, zodat melodieën niet botsen.",
     helpTempo: "hoe weinig je hoeft te versnellen of vertragen.",
     helpEnergy: "hoe dicht ze bij elkaar liggen in volume, helderheid en ritme.",
-    helpBars: "De balkjes bij elke match tonen de vier scores. Hoe langer het balkje, hoe beter het past.",
+    helpBars: "De balkjes bij elke match tonen de vier scores. Hoe langer het balkje, hoe beter het past. Het percentage is het gemiddelde, gewogen met de schuifregelaars: groen past het best, rood het minst. Het vergelijkt met je andere nummers en is dus geen garantie.",
+    scoreTitle: "Totaalscore: het gemiddelde van de vier scores, gewogen met de schuifregelaars",
 
     noneInTempo: "Geen enkel nummer ligt dicht genoeg bij dit tempo. Zet ‘Verberg tempowissels’ uit om de andere te zien.",
     noneAtAll: "Er is nog niets om mee te vergelijken. Voeg meer muziek toe aan je map.",
@@ -196,7 +197,8 @@ const texts = {
     helpKey: "how well the keys go together, so melodies don't clash.",
     helpTempo: "how little you need to speed up or slow down.",
     helpEnergy: "how close they are in loudness, brightness and rhythm.",
-    helpBars: "The bars next to each match show its four scores. A longer bar is a better fit.",
+    helpBars: "The bars next to each match show its four scores. A longer bar is a better fit. The percentage is their average, weighted by the sliders: green fits best, red least. It compares with your other tracks, so it is no guarantee.",
+    scoreTitle: "Total score: the average of the four scores, weighted by the sliders",
 
     noneInTempo: "No track is close enough in tempo. Turn off “Hide tempo changes” to see the others.",
     noneAtAll: "There is nothing to compare with yet. Add more music to your folder.",

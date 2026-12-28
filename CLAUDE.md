@@ -52,7 +52,8 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
 - A damaged file is recorded and skipped; it never stops a scan.
 - `onnxruntime_go`, the library in `tools/fetch` and the Python package must use
   the same ONNX Runtime version. Now: wrapper v1.38.1 with runtime 1.31.0.
-- Cosine similarity is not a percentage. Show ranks instead.
+- Cosine similarity is not a percentage; never show it as one. The percentage in the
+  match list is the total score.
 
 ## Decisions
 
@@ -104,6 +105,11 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   new analysis. An intro is at least 16 seconds, 6 dB quieter on average. An outro
   must lose its beat or bass: a fade-out does not count. They describe the build-up,
   not the mood.
+- **Matches show the total score as a percentage**, in place of the rank number, at
+  Stefan's request. It is relative: sound and energy are ranked within the library,
+  and the sliders change it. The info box says so. Its background runs from red (40%)
+  through orange (60%) to green (80%). In the Pop folder the best match has a median
+  of 85%, the tenth 74% and the fiftieth 45%.
 - **Tempo never hides a match.** The plan had a hard limit of 8% stretch.
   Stefan often changes tempo at the transition, and both first known pairs need
   more: 17% and 26%. The tempo score now falls gradually, and 8% only separates
