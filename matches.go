@@ -28,18 +28,23 @@ type Row struct {
 	Highlight float64 `json:"highlight"` // seconds; where a preview starts
 }
 
-// MatchRow is one suggestion. Scores run from 0 to 1.
+// MatchRow is one suggestion. Scores run from 0 to 1. The tempo goes From one To
+// the other, a change of Stretch (0.05 is 5%). To is the tempo of the track times
+// Factor. From or To is 0 if the tempo is unknown.
 type MatchRow struct {
-	Track  Row     `json:"track"`
-	Score  float64 `json:"score"`
-	Sound  float64 `json:"sound"`
-	Key    float64 `json:"key"`
-	Tempo  float64 `json:"tempo"`
-	Energy float64 `json:"energy"`
-	How    string  `json:"how"`
-	Blends bool    `json:"blends"`
-	Shift  int     `json:"shift"`
-	Rating int     `json:"rating"`
+	Track   Row     `json:"track"`
+	Score   float64 `json:"score"`
+	Sound   float64 `json:"sound"`
+	Key     float64 `json:"key"`
+	Tempo   float64 `json:"tempo"`
+	Energy  float64 `json:"energy"`
+	From    float64 `json:"from"`
+	To      float64 `json:"to"`
+	Factor  float64 `json:"factor"`
+	Stretch float64 `json:"stretch"`
+	Blends  bool    `json:"blends"`
+	Shift   int     `json:"shift"`
+	Rating  int     `json:"rating"`
 }
 
 // MatchList holds the suggestions for one track. Track is empty if the track is
@@ -140,7 +145,7 @@ func (a *App) Matches(path string) MatchList {
 	list.Track = s.rows[query]
 	ratings, err := a.store.Ratings(path)
 	if err != nil {
-		a.report("Mixmate can't read your ratings.", err)
+		a.report("ratings-read", err)
 	}
 	o := a.Options()
 	for _, m := range match.Rank(s.items, query, match.Weights{Sound: o.Sound, Key: o.Key, Tempo: o.Tempo, Energy: o.Energy}) {
@@ -148,9 +153,10 @@ func (a *App) Matches(path string) MatchList {
 			continue
 		}
 		row := s.rows[m.Index]
+		from, to, factor := m.Tempos()
 		list.Matches = append(list.Matches, MatchRow{
 			Track: row, Score: m.Score, Sound: m.Sound, Key: m.Key, Tempo: m.Tempo, Energy: m.Energy,
-			How: m.Transition(), Blends: m.Blends(), Shift: m.Shift, Rating: ratings[row.Path],
+			From: from, To: to, Factor: factor, Stretch: m.Stretch, Blends: m.Blends(), Shift: m.Shift, Rating: ratings[row.Path],
 		})
 		if len(list.Matches) == mostMatches {
 			break

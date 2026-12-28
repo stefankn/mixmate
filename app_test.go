@@ -39,7 +39,7 @@ func newApp(t *testing.T, database string, analyze library.Analyzer) *App {
 }
 
 func choose(a *App, folder string) {
-	a.pick = func() (string, error) { return folder, nil }
+	a.pick = func(string) (string, error) { return folder, nil }
 	a.ChooseFolder()
 }
 
@@ -80,7 +80,7 @@ func TestChooseFolderAndReopen(t *testing.T) {
 	choose(a, music)
 	check := func(s State) {
 		t.Helper()
-		if s.Folder != music || len(s.Tracks) != 2 || len(s.Failures) != 1 || s.Problem.Message != "" || s.Halted {
+		if s.Folder != music || len(s.Tracks) != 2 || len(s.Failures) != 1 || s.Problem.Code != "" || s.Halted {
 			t.Errorf("got %+v", s)
 		}
 	}
@@ -129,11 +129,11 @@ func TestCancelAndContinue(t *testing.T) {
 func TestFolderProblems(t *testing.T) {
 	a := newApp(t, filepath.Join(t.TempDir(), "library.db"), measure)
 	for folder, want := range map[string]string{
-		filepath.Join(t.TempDir(), "gone"): "can't be found",
-		musicFolder(t, "notes.txt"):        "no music",
+		filepath.Join(t.TempDir(), "gone"): "folder-missing",
+		musicFolder(t, "notes.txt"):        "no-music",
 	} {
 		choose(a, folder)
-		if s := waitFor(t, a, "result", idle); !strings.Contains(s.Problem.Message, want) {
+		if s := waitFor(t, a, "result", idle); s.Problem.Code != want {
 			t.Errorf("got %+v, want %q", s.Problem, want)
 		}
 	}
@@ -164,7 +164,7 @@ func TestMatches(t *testing.T) {
 
 	r := a.Matches(query)
 	if r.Track.Path != query || r.Track.Highlight != 15 || len(r.Matches) != 2 || r.Matches[0].Track.Path != near ||
-		!r.Matches[0].Blends || r.Matches[1].Blends {
+		!r.Matches[0].Blends || r.Matches[0].From != 120 || r.Matches[0].To != 124 || r.Matches[1].Blends {
 		t.Fatalf("got %+v", r)
 	}
 	if err := a.Rate(query, near, 1); err != nil {
@@ -213,5 +213,29 @@ func TestMatches(t *testing.T) {
 	a.close()
 	if got := newApp(t, database, measure).Options(); got != o {
 		t.Errorf("after a restart: got %+v, want %+v", got, o)
+	}
+}
+
+func TestLanguage(t *testing.T) {
+	database := filepath.Join(t.TempDir(), "library.db")
+	a := newApp(t, database, measure)
+	if got := a.State().Language; got != "nl" {
+		t.Errorf("default language is %q", got)
+	}
+	if err := a.SetLanguage("fr"); err == nil {
+		t.Error("accepted an unknown language")
+	}
+	if err := a.SetLanguage("en"); err != nil {
+		t.Fatal(err)
+	}
+	var title string
+	a.pick = func(s string) (string, error) { title = s; return "", nil }
+	a.ChooseFolder()
+	if title != "Choose your music folder" {
+		t.Errorf("dialog title is %q", title)
+	}
+	a.close()
+	if got := newApp(t, database, measure).State().Language; got != "en" {
+		t.Errorf("language after a restart is %q", got)
 	}
 }

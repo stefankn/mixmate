@@ -74,6 +74,11 @@ tools/reference/.venv/bin/python tools/reference/features.py    # tempo, key
   app; credit Lucide in the About screen of step 4 too.
 - **The header shows the full folder path**, at Stefan's request. It is the one
   exception to the plan's rule of showing no file paths.
+- **Dutch is the default language, English the other**, chosen by Stefan. All text
+  is in `frontend/texts.js`, in both languages; HTML refers to it with
+  `data-text`, `data-label` and `data-title`, JavaScript with `text("name")`. Go
+  sends codes and numbers, never sentences; only the title of the folder dialog is
+  in `app.go`. The choice is the setting `language`.
 - **One `State` for the whole interface.** The backend only signals that something
   changed, and the page then asks for `State` at most twice a second.
 - **The app keeps its own database** in the user's app data folder, under

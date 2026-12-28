@@ -34,9 +34,7 @@ async function loadMatches(fromTop) {
   $("chosen-about").replaceChildren(tempo(chosen) + " BPM · ", ...keyLabel(chosen));
   $("list").replaceChildren(...result.matches.map(matchRow));
   $("no-matches").hidden = result.matches.length > 0;
-  $("no-matches").textContent = options.blendOnly
-    ? "No track is close enough in tempo. Turn off “Hide tempo changes” to see the others."
-    : "There is nothing to compare with yet. Add more music to your folder.";
+  $("no-matches").textContent = text(options.blendOnly ? "noneInTempo" : "noneAtAll");
   if (fromTop) $("matches").querySelector(".scroll").scrollTop = 0;
   drawPlayer();
 }
@@ -68,39 +66,46 @@ function thumbButton(value, label, m) {
   return b;
 }
 
+// transition describes how the tempos meet.
+function transition(m) {
+  if (!m.from || !m.to) return text("tempoUnknown");
+  const own = tempo(m.track);
+  return text("transition", m.blends, Math.round(m.stretch * 100), number(m.from, 1), number(m.to, 1)) +
+    (m.factor === 0.5 ? text("halfOf", own) : m.factor === 2 ? text("doubleOf", own) : "");
+}
+
 function matchRow(m, i) {
   const t = m.track, li = element("li", undefined,
-    "grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-base-300 px-5 py-2.5 md:grid-cols-[1.75rem_minmax(0,1fr)_13.5rem_auto] not-[.playing]:even:bg-base-200 [&.playing]:bg-primary/15");
+    "grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-base-300 px-5 py-2.5 md:grid-cols-[1.75rem_minmax(0,1fr)_14rem_auto] not-[.playing]:even:bg-base-200 [&.playing]:bg-primary/15");
   li.dataset.path = t.path;
 
   const song = element("div"), name = element("p", undefined, "truncate"),
     about = element("p", undefined, "truncate text-base-content/70");
   name.append(element("b", t.title, "font-semibold"), t.artist ? " " + t.artist : "");
   name.title = fullName(t);
-  const how = m.how[0].toUpperCase() + m.how.slice(1);
-  about.append(...keyLabel(t), " · ", element("span", how, m.blends ? "" : "text-base-content"));
-  if (m.shift) about.append(" · try a semitone " + (m.shift > 0 ? "up" : "down"));
+  about.append(...keyLabel(t), " · ", element("span", transition(m), m.blends ? "" : "text-base-content"));
+  if (m.shift) about.append(" · " + text(m.shift > 0 ? "semitoneUp" : "semitoneDown"));
   about.title = about.textContent;
   song.append(name, about);
 
-  const parts = element("div", undefined, "grid grid-cols-4 gap-2 text-xs text-base-content/70 max-md:col-[2/-1] max-md:row-start-2");
+  const parts = element("div", undefined, "grid grid-cols-[1fr_1.25fr_1fr_1fr] gap-2 text-xs text-base-content/70 max-md:col-[2/-1] max-md:row-start-2");
   for (const [label, value, title] of [
-    ["Sound", m.sound, "How alike they sound, compared with your other tracks"],
-    ["Key", m.key, "How well the keys go together"],
-    ["Tempo", m.tempo, "How little the tempo has to change"],
-    ["Energy", m.energy, "How close they are in energy"],
+    ["sound", m.sound, "soundScore"],
+    ["key", m.key, "keyScore"],
+    ["tempo", m.tempo, "tempoScore"],
+    ["energy", m.energy, "energyScore"],
   ]) {
-    const part = element("div", label);
-    part.append(meter(value, title));
+    const part = element("div", text(label));
+    part.append(meter(value, text(title)));
     parts.append(part);
   }
 
-  const actions = element("div", undefined, "flex gap-1.5"), 
-    play = rowButton("play", "Play", "Play this track, ready to switch to the chosen one"),
-    open = rowButton("list-music", "Matches", "See what fits with this track");
+  const actions = element("div", undefined, "flex gap-1.5"),
+    play = rowButton("play", text("play"), text("playMatch")),
+    open = rowButton("list-music", text("matches"), text("openMatches"));
   play.addEventListener("click", () => playTracks([chosen, t], 1));
   open.addEventListener("click", () => openMatches(t.path));
-  actions.append(play, thumbButton(1, "Works well", m), thumbButton(-1, "Doesn't work", m), open);
+  actions.append(play, thumbButton(1, text("worksWell"), m), thumbButton(-1, text("worksBadly"), m), open);
 
   li.append(element("span", i + 1, "text-right text-base-content/70 tabular-nums"), song, parts, actions);
   return li;
@@ -149,6 +154,6 @@ $("back").addEventListener("click", goBack);
 $("chosen-play").addEventListener("click", () => playTracks([chosen], 0));
 $("chosen-reveal").addEventListener("click", () => app().Reveal(chosen.path).catch(() => {}));
 
-// Last, because drawing uses all three scripts.
+// Last, because drawing uses all the scripts.
 window.runtime.EventsOn("changed", changed);
 changed();

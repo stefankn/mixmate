@@ -17,9 +17,9 @@ import (
 // App is what the interface can call: its exported methods. It knows nothing
 // about windows, so it can be tested without one.
 type App struct {
-	reveal   func(path string) error // shows a file in Finder or Explorer
-	emit     func()                  // tells the interface to ask for State
-	pick     func() (string, error)  // shows the folder dialog; empty if cancelled
+	reveal   func(path string) error            // shows a file in Finder or Explorer
+	emit     func()                             // tells the interface to ask for State
+	pick     func(title string) (string, error) // shows the folder dialog; empty if cancelled
 	analyzer func() (library.Analyzer, error)
 
 	store *store.Store
@@ -29,6 +29,7 @@ type App struct {
 	stopped chan struct{} // closed when the analysis has ended
 
 	mu       sync.Mutex // guards the fields below
+	language string
 	folder   string
 	busy     bool
 	done     int
@@ -40,14 +41,15 @@ type App struct {
 	shelf    *shelf // built from tracks when needed
 }
 
-// Problem is something the user should know. Details are technical and hidden
-// until asked for.
+// Problem is something the user should know. Code is the name of a text in
+// frontend/texts.js; empty if there is no problem. Details are technical and
+// hidden until asked for.
 type Problem struct {
-	Message string `json:"message"`
+	Code    string `json:"code"`
 	Details string `json:"details"`
 }
 
-// Failure is a file that was skipped.
+// Failure is a file that was skipped. Reason is the name of a text too.
 type Failure struct {
 	Name    string `json:"name"`
 	Reason  string `json:"reason"`
@@ -56,6 +58,7 @@ type Failure struct {
 
 // State is everything the interface shows.
 type State struct {
+	Language string    `json:"language"`
 	Folder   string    `json:"folder"`
 	Name     string    `json:"name"` // of the folder
 	Busy     bool      `json:"busy"`
@@ -67,17 +70,32 @@ type State struct {
 	Tracks   []Row     `json:"tracks"`
 }
 
+// folderTitles are the languages of the app, with the title of the folder dialog:
+// the only text that the page doesn't show itself.
+var folderTitles = map[string]string{
+	"nl": "Kies je muziekmap",
+	"en": "Choose your music folder",
+}
+
+const defaultLanguage = "nl"
+
 func (a *App) open(database string) {
 	s, err := store.Open(database)
 	if err != nil {
-		a.report("Mixmate can't open its library. Restart the app, or restart your computer if that doesn't help.", err)
+		a.report("library-open", err)
 		return
 	}
 	a.store = s
 	folder, err := s.Setting("folder")
-	if err != nil {
-		a.report("Mixmate can't read its library.", err)
+	language, err2 := s.Setting("language")
+	if err := errors.Join(err, err2); err != nil {
+		a.report("library-read", err)
 		return
+	}
+	if folderTitles[language] != "" {
+		a.mu.Lock()
+		a.language = language
+		a.mu.Unlock()
 	}
 	if folder != "" {
 		a.start(folder)
@@ -95,16 +113,16 @@ func (a *App) close() {
 
 // ChooseFolder asks for a music folder and analyses it.
 func (a *App) ChooseFolder() {
-	folder, err := a.pick()
+	folder, err := a.pick(folderTitles[a.currentLanguage()])
 	if err != nil {
-		a.report("The folder window could not be opened. Please try again.", err)
+		a.report("folder-dialog", err)
 		return
 	}
 	if folder == "" || a.store == nil {
 		return
 	}
 	if err := a.store.SetSetting("folder", folder); err != nil {
-		a.report("Mixmate can't save your choice of folder.", err)
+		a.report("folder-save", err)
 		return
 	}
 	a.start(folder)
@@ -128,11 +146,35 @@ func (a *App) Cancel() {
 	a.halt()
 }
 
-// State returns what to show now.
-func (a *App) State() State {
+func (a *App) currentLanguage() string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	s := State{Folder: a.folder, Busy: a.busy, Done: a.done, Total: a.total, Halted: a.halted,
+	if a.language == "" {
+		return defaultLanguage
+	}
+	return a.language
+}
+
+// SetLanguage changes the language and remembers it.
+func (a *App) SetLanguage(language string) error {
+	if folderTitles[language] == "" {
+		return errors.New("unknown language")
+	}
+	a.mu.Lock()
+	a.language = language
+	a.mu.Unlock()
+	if a.store == nil {
+		return nil
+	}
+	return a.store.SetSetting("language", language)
+}
+
+// State returns what to show now.
+func (a *App) State() State {
+	language := a.currentLanguage()
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	s := State{Language: language, Folder: a.folder, Busy: a.busy, Done: a.done, Total: a.total, Halted: a.halted,
 		Problem: a.problem, Failures: []Failure{}}
 	if a.folder != "" {
 		s.Name = filepath.Base(a.folder)
@@ -188,15 +230,15 @@ func (a *App) start(folder string) {
 func (a *App) run(ctx context.Context, folder string) Problem {
 	files, err := library.Files(folder)
 	if err != nil {
-		message := "Mixmate can't open this folder. Check that it still exists and that Mixmate may read it."
+		code := "folder-closed"
 		if errors.Is(err, fs.ErrNotExist) {
-			message = "This folder can't be found. If it's on an external drive, connect it and try again."
+			code = "folder-missing"
 		}
-		return Problem{message, err.Error()}
+		return Problem{code, err.Error()}
 	}
 	stored, err := a.store.Tracks(embed.ModelName)
 	if err != nil {
-		return Problem{"Mixmate can't read its library.", err.Error()}
+		return Problem{"library-read", err.Error()}
 	}
 	present := map[store.File]bool{}
 	for _, f := range files {
@@ -216,7 +258,7 @@ func (a *App) run(ctx context.Context, folder string) Problem {
 	}
 	todo, err := library.Pending(a.store, files)
 	if err != nil {
-		return Problem{"Mixmate can't read its library.", err.Error()}
+		return Problem{"library-read", err.Error()}
 	}
 	a.mu.Lock()
 	a.tracks, a.failures, a.total, a.shelf = tracks, failures, len(todo), nil
@@ -224,14 +266,14 @@ func (a *App) run(ctx context.Context, folder string) Problem {
 	a.emit()
 
 	if len(files) == 0 {
-		return Problem{Message: "There is no music in this folder. Mixmate can use MP3, WAV and FLAC files."}
+		return Problem{Code: "no-music"}
 	}
 	if len(todo) == 0 || ctx.Err() != nil {
 		return Problem{}
 	}
 	analyze, err := a.analyzer()
 	if err != nil {
-		return Problem{"A part of Mixmate is missing, so it can't analyse music. Install the app again.", err.Error()}
+		return Problem{"app-incomplete", err.Error()}
 	}
 	err = library.Update(ctx, a.store, todo, analyze, func(t store.Track, done, total int, err error) {
 		a.mu.Lock()
@@ -246,26 +288,26 @@ func (a *App) run(ctx context.Context, folder string) Problem {
 		a.emit()
 	})
 	if err != nil && !errors.Is(err, context.Canceled) {
-		return Problem{"Mixmate can't save its results. Check that your disk isn't full.", err.Error()}
+		return Problem{"results-save", err.Error()}
 	}
 	return Problem{}
 }
 
-func (a *App) report(message string, err error) {
+func (a *App) report(code string, err error) {
 	a.mu.Lock()
-	a.problem = Problem{message, err.Error()}
+	a.problem = Problem{code, err.Error()}
 	a.mu.Unlock()
 	a.emit()
 }
 
 func failure(path string, err error) Failure {
-	reason := "The file is damaged or not a real music file."
+	reason := "file-damaged"
 	var unopened *fs.PathError
 	switch {
 	case errors.As(err, &unopened):
-		reason = "The file could not be opened."
+		reason = "file-closed"
 	case strings.Contains(err.Error(), embed.ErrTooShort.Error()):
-		reason = "The track is too short."
+		reason = "file-short"
 	}
 	return Failure{Name: filepath.Base(path), Reason: reason, Details: err.Error()}
 }

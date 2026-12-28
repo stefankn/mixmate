@@ -76,7 +76,7 @@ function drawPlayer() {
   const s = sideNow();
   $("player").hidden = !s;
   if (!s) return;
-  setButton($("toggle"), s.audio.paused ? "play" : "pause", s.audio.paused ? "Play" : "Pause");
+  setButton($("toggle"), s.audio.paused ? "play" : "pause", text(s.audio.paused ? "play" : "pause"));
   document.querySelectorAll("#sides button").forEach((b, i) => {
     const other = player.sides[i];
     b.hidden = !other;
@@ -87,7 +87,7 @@ function drawPlayer() {
   });
   $("seek").max = s.audio.duration || s.track.duration;
   $("seek").value = s.audio.currentTime;
-  $("time").textContent = s.failed ? "Can't play" : clock(s.audio.currentTime) + " / " + clock(s.track.duration);
+  $("time").textContent = s.failed ? text("cantPlay") : clock(s.audio.currentTime) + " / " + clock(s.track.duration);
   for (const li of document.querySelectorAll("#list li"))
     li.classList.toggle("playing", player.sides.length === 2 && li.dataset.path === player.sides[1].track.path);
 }

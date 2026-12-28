@@ -45,6 +45,12 @@ func (m Match) Blends() bool {
 	return m.from != 0 && m.to != 0 && m.Stretch <= easyStretch
 }
 
+// Tempos returns the tempo of the query and that of the candidate, which counts
+// at factor times its own tempo. A tempo is 0 if it is unknown.
+func (m Match) Tempos() (from, to, factor float64) {
+	return m.from, m.to * m.factor, m.factor
+}
+
 // Transition describes how the tempos meet.
 func (m Match) Transition() string {
 	if m.from == 0 || m.to == 0 {

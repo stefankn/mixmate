@@ -3,7 +3,6 @@
 const $ = id => document.getElementById(id);
 const app = () => window.go.main.App;
 
-const plural = (n, one, many) => n.toLocaleString() + " " + (n === 1 ? one : many);
 const clock = s => Math.floor(Math.round(s) / 60) + ":" + String(Math.round(s) % 60).padStart(2, "0");
 
 // element makes a tag with text; names from files are never treated as HTML.
@@ -32,13 +31,16 @@ function setButton(button, name, text) {
 
 for (const e of document.querySelectorAll("[data-icon]")) e.prepend(icon(e.dataset.icon));
 
+// keyName translates "F# minor".
+const keyName = t => t.key.replace(/major|minor/, word => text(word));
+
 function keyLabel(t) {
   // Codes get the Camelot wheel's colours, so neighbouring keys look alike.
   const code = element("span", t.camelot, "badge badge-sm mr-2 w-10 tabular-nums " +
     (t.keySure ? "border-transparent bg-[hsl(var(--hue)_65%_82%)] text-black" : "badge-outline border-base-content/30"));
   code.style.setProperty("--hue", (parseInt(t.camelot, 10) - 1) * 30);
-  if (!t.keySure) code.title = "Mixmate isn't sure about this key";
-  return [code, t.key + (t.keySure ? "" : "?")];
+  if (!t.keySure) code.title = text("keyUnsure");
+  return [code, keyName(t) + (t.keySure ? "" : "?")];
 }
 
 // meter shows a value from 0 to 1 as a bar.
@@ -51,7 +53,7 @@ function meter(value, title) {
   return track;
 }
 
-const tempo = t => t.tempo ? t.tempo.toFixed(1) : "–";
+const tempo = t => t.tempo ? number(t.tempo, 1) : "–";
 const fullName = t => t.artist ? t.artist + " – " + t.title : t.title;
 
 function row(t) {
@@ -63,7 +65,7 @@ function row(t) {
   title.title = t.title;
   artist.title = t.artist;
   key.append(...keyLabel(t));
-  energy.append(meter(t.energy, "Energy compared with your other tracks: " + Math.round(t.energy * 100) + " of 100"));
+  energy.append(meter(t.energy, text("energyOf", Math.round(t.energy * 100))));
   tr.append(title, artist, element("td", tempo(t), "text-right tabular-nums"), key, energy,
     element("td", clock(t.duration), "pr-5 text-right tabular-nums"));
   return tr;
@@ -84,7 +86,7 @@ function sorted(list) {
 const plain = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(); // é finds e
 
 function found(t, words) {
-  const text = plain([t.title, t.artist, t.key, t.camelot].join(" "));
+  const text = plain([t.title, t.artist, t.key, keyName(t), t.camelot].join(" "));
   return words.every(w => text.includes(w));
 }
 
@@ -108,18 +110,24 @@ function drawTracks() {
 }
 
 function progressText(s) {
-  if (!s.busy) return "Stopped. The tracks below are ready to use.";
-  if (!s.total) return "Looking for music…";
-  if (!s.done) return "Getting ready to analyse " + plural(s.total, "track", "tracks") + "…";
-  return "Analysed " + s.done.toLocaleString() + " of " + plural(s.total, "track", "tracks");
+  if (!s.busy) return text("stopped");
+  if (!s.total) return text("looking");
+  if (!s.done) return text("preparing", s.total);
+  return text("analysed", s.done, s.total);
 }
 
 function show(s) {
+  if (s.language !== language) {
+    setLanguage(s.language);
+    drawn = ""; // draw the list again
+    if (matchesOpen()) loadMatches(false);
+    drawPlayer();
+  }
   $("welcome").hidden = s.folder !== "";
   $("library").hidden = s.folder === "" || matchesOpen();
   $("name").textContent = s.name;
   $("folder").textContent = $("folder").title = s.folder;
-  $("summary").textContent = s.tracks.length ? plural(s.tracks.length, "track", "tracks") + " ready" : "";
+  $("summary").textContent = s.tracks.length ? text("ready", s.tracks.length) : "";
 
   $("scan").hidden = s.busy || s.halted;
   $("progress").hidden = !(s.busy || s.halted);
@@ -132,18 +140,18 @@ function show(s) {
     $("bar").removeAttribute("value"); // moves without showing an amount
   }
   const cancel = $("cancel");
-  setButton(cancel, s.busy ? "x" : "play", s.busy ? "Cancel" : "Continue");
+  setButton(cancel, s.busy ? "x" : "play", text(s.busy ? "cancel" : "resume"));
   cancel.dataset.do = s.busy ? "Cancel" : "Scan";
 
-  $("problem").hidden = !s.problem.message;
-  $("problem-text").textContent = s.problem.message;
+  $("problem").hidden = !s.problem.code;
+  $("problem-text").textContent = s.problem.code ? text(s.problem.code) : "";
   $("problem-details").textContent = s.problem.details;
   $("problem").querySelector("details").hidden = !s.problem.details;
 
   $("failures").hidden = !s.failures.length;
-  $("failures-title").textContent = plural(s.failures.length, "file was", "files were") + " skipped";
+  $("failures-title").textContent = text("skipped", s.failures.length);
   $("failures").querySelector("ul").replaceChildren(...s.failures.map(f => {
-    const li = element("li", f.name + " "), why = element("span", f.reason, "text-base-content/70");
+    const li = element("li", f.name + " "), why = element("span", text(f.reason), "text-base-content/70");
     why.title = f.details;
     li.append(why);
     return li;
@@ -165,6 +173,12 @@ function changed() {
     show(await app().State());
   }, Math.max(0, last + 500 - Date.now()));
 }
+
+for (const select of document.querySelectorAll("select[data-language]"))
+  select.addEventListener("change", async () => {
+    await app().SetLanguage(select.value).catch(() => {}); // it still changes until a restart
+    show(await app().State());
+  });
 
 $("search").addEventListener("input", drawTracks);
 

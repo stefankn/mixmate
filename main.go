@@ -38,8 +38,8 @@ func main() {
 		AssetServer: &assetserver.Options{Assets: pages, Handler: http.HandlerFunc(app.serveAudio)},
 		OnStartup: func(ctx context.Context) {
 			app.emit = func() { runtime.EventsEmit(ctx, "changed") }
-			app.pick = func() (string, error) {
-				return runtime.OpenDirectoryDialog(ctx, runtime.OpenDialogOptions{Title: "Choose your music folder"})
+			app.pick = func(title string) (string, error) {
+				return runtime.OpenDirectoryDialog(ctx, runtime.OpenDialogOptions{Title: title})
 			}
 			folder, err := os.UserConfigDir()
 			if err != nil {
