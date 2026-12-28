@@ -17,10 +17,10 @@ and findings here; keep the plan in line with them.
   top 10. Ratings from the app are the next source for tuning.
 - Step 3, build the app: done. Stefan confirmed on 28 December 2026 that the
   preview, "Show file", the corrections and the map work.
-- Step 4, package for friends: `just package` and `just release` are written. The Mac
-  package works on Stefan's Mac, unsigned. Still to do: the signing secrets in
-  GitHub, a first run of the release workflow, a test on a Mac and a Windows PC
-  without developer tools, and the About screen.
+- Step 4, package for friends: `just package` and the release workflow work. In a
+  trial run on 28 December 2026 GitHub built both packages, the Mac app was
+  notarised, and both passed `-check`. Still to do: a first `just release`, a test
+  on a Mac and a Windows PC without developer tools, and the About screen.
 
 ## Commands
 
