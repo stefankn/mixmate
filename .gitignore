@@ -6,6 +6,8 @@
 # Downloaded by `go run ./tools/fetch`.
 /assets/models/
 /assets/onnxruntime/
+# Downloaded by `go run ./tools/css`.
+/assets/css/
 /tools/reference/.venv/
 __pycache__/
 # Results of `go run ./cmd/analyze`.

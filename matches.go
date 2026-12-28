@@ -1,0 +1,221 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"github.com/stefankn/mixmate/internal/features"
+	"github.com/stefankn/mixmate/internal/library"
+	"github.com/stefankn/mixmate/internal/match"
+	"github.com/stefankn/mixmate/internal/store"
+)
+
+// Row is a track as the interface shows it.
+type Row struct {
+	Path      string  `json:"path"`
+	Artist    string  `json:"artist"`
+	Title     string  `json:"title"`
+	Duration  float64 `json:"duration"` // seconds
+	Tempo     float64 `json:"tempo"`    // BPM; 0 if unknown
+	Key       string  `json:"key"`
+	Camelot   string  `json:"camelot"`
+	KeySure   bool    `json:"keySure"`
+	Energy    float64 `json:"energy"`    // 0 to 1 within this library
+	Highlight float64 `json:"highlight"` // seconds; where a preview starts
+}
+
+// MatchRow is one suggestion. Scores run from 0 to 1.
+type MatchRow struct {
+	Track  Row     `json:"track"`
+	Score  float64 `json:"score"`
+	Sound  float64 `json:"sound"`
+	Key    float64 `json:"key"`
+	Tempo  float64 `json:"tempo"`
+	Energy float64 `json:"energy"`
+	How    string  `json:"how"`
+	Blends bool    `json:"blends"`
+	Shift  int     `json:"shift"`
+	Rating int     `json:"rating"`
+}
+
+// MatchList holds the suggestions for one track. Track is empty if the track is
+// no longer in the library.
+type MatchList struct {
+	Track   Row        `json:"track"`
+	Matches []MatchRow `json:"matches"`
+}
+
+// Options are the user's choices for matching.
+type Options struct {
+	Sound     float64 `json:"sound"`
+	Key       float64 `json:"key"`
+	Tempo     float64 `json:"tempo"`
+	Energy    float64 `json:"energy"`
+	BlendOnly bool    `json:"blendOnly"` // leave out tempo changes
+}
+
+const (
+	// sureKey is the confidence from which a key is shown without a question
+	// mark.
+	sureKey = 0.2
+	// mostMatches keeps the list readable in a large library.
+	mostMatches = 100
+)
+
+var errNotInLibrary = errors.New("this track is not in the library")
+
+// shelf is the library prepared for showing and matching. It never changes; a
+// changed library gets a new one.
+type shelf struct {
+	rows  []Row
+	items []match.Item
+	index map[string]int // by path
+}
+
+// shelved returns the current shelf. The caller holds mu.
+func (a *App) shelved() *shelf {
+	if a.shelf != nil {
+		return a.shelf
+	}
+	s := &shelf{rows: []Row{}, index: map[string]int{}}
+	paths := make([]string, 0, len(a.tracks))
+	for p := range a.tracks {
+		paths = append(paths, p)
+	}
+	sort.Strings(paths)
+	tracks := make([]store.Track, len(paths))
+	summaries := make([]features.Summary, len(paths))
+	for i, p := range paths {
+		tracks[i] = a.tracks[p]
+		summaries[i] = tracks[i].Whole.Summary
+	}
+	energy, songs := features.Energy(summaries), library.Songs(tracks)
+	for i, t := range tracks {
+		artist, title := library.Names(t)
+		s.index[t.Path] = i
+		s.items = append(s.items, match.Item{Summary: t.Whole.Summary, Embedding: t.Whole.Embedding, Song: songs[i]})
+		s.rows = append(s.rows, Row{
+			Path: t.Path, Artist: artist, Title: title, Duration: t.Duration,
+			Tempo: t.Whole.Tempo, Key: t.Whole.Key.String(), Camelot: t.Whole.Key.Camelot(),
+			KeySure: t.Whole.KeyConfidence >= sureKey, Energy: energy[i], Highlight: highlight(t),
+		})
+	}
+	a.shelf = s
+	return s
+}
+
+// highlight is the start of the loudest section, usually a chorus or drop.
+func highlight(t store.Track) float64 {
+	if len(t.Sections) == 0 {
+		return 0
+	}
+	best := t.Sections[0]
+	for _, s := range t.Sections {
+		if s.Loudness > best.Loudness {
+			best = s
+		}
+	}
+	return best.Start
+}
+
+func (a *App) current() *shelf {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.shelved()
+}
+
+// Matches returns the best tracks to play after the one at path.
+func (a *App) Matches(path string) MatchList {
+	list := MatchList{Matches: []MatchRow{}}
+	s := a.current()
+	query, ok := s.index[path]
+	if !ok {
+		return list
+	}
+	list.Track = s.rows[query]
+	ratings, err := a.store.Ratings(path)
+	if err != nil {
+		a.report("Mixmate can't read your ratings.", err)
+	}
+	o := a.Options()
+	for _, m := range match.Rank(s.items, query, match.Weights{Sound: o.Sound, Key: o.Key, Tempo: o.Tempo, Energy: o.Energy}) {
+		if o.BlendOnly && !m.Blends() {
+			continue
+		}
+		row := s.rows[m.Index]
+		list.Matches = append(list.Matches, MatchRow{
+			Track: row, Score: m.Score, Sound: m.Sound, Key: m.Key, Tempo: m.Tempo, Energy: m.Energy,
+			How: m.Transition(), Blends: m.Blends(), Shift: m.Shift, Rating: ratings[row.Path],
+		})
+		if len(list.Matches) == mostMatches {
+			break
+		}
+	}
+	return list
+}
+
+// DefaultOptions returns the options of a new installation.
+func (a *App) DefaultOptions() Options {
+	w := match.DefaultWeights
+	return Options{Sound: w.Sound, Key: w.Key, Tempo: w.Tempo, Energy: w.Energy}
+}
+
+// Options returns the saved options.
+func (a *App) Options() Options {
+	o := a.DefaultOptions()
+	if a.store == nil {
+		return o
+	}
+	saved, err := a.store.Setting("matching")
+	if err != nil || saved == "" || json.Unmarshal([]byte(saved), &o) != nil {
+		return a.DefaultOptions()
+	}
+	return o
+}
+
+// SetOptions saves the options.
+func (a *App) SetOptions(o Options) error {
+	for _, w := range []float64{o.Sound, o.Key, o.Tempo, o.Energy} {
+		if !(w >= 0 && w <= 1) {
+			return errors.New("a weight must be from 0 to 1")
+		}
+	}
+	data, err := json.Marshal(o)
+	if err != nil {
+		return err
+	}
+	return a.store.SetSetting("matching", string(data))
+}
+
+// Rate saves a thumbs up (1) or down (-1) for playing second after first. 0
+// removes it.
+func (a *App) Rate(first, second string, value int) error {
+	if value < -1 || value > 1 {
+		return errors.New("a rating must be -1, 0 or 1")
+	}
+	return a.store.Rate(first, second, value)
+}
+
+// Reveal shows a track in Finder or Explorer.
+func (a *App) Reveal(path string) error {
+	if _, ok := a.current().index[path]; !ok {
+		return errNotInLibrary
+	}
+	return a.reveal(path)
+}
+
+// serveAudio sends a track to the player. It only serves files in the library.
+func (a *App) serveAudio(w http.ResponseWriter, r *http.Request) {
+	path := r.URL.Query().Get("path")
+	if _, ok := a.current().index[path]; !ok || r.URL.Path != "/audio" {
+		http.NotFound(w, r)
+		return
+	}
+	kind := map[string]string{".mp3": "audio/mpeg", ".wav": "audio/wav", ".flac": "audio/flac"}
+	w.Header().Set("Content-Type", kind[strings.ToLower(filepath.Ext(path))])
+	http.ServeFile(w, r, path)
+}

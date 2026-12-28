@@ -6,12 +6,14 @@ import (
 	"embed"
 	"io/fs"
 	"log"
+	"net/http"
 	"os"
 	"path/filepath"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/options/mac"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	model "github.com/stefankn/mixmate/internal/embed"
@@ -26,14 +28,14 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	app := &App{analyzer: loadAnalyzer}
+	app := &App{analyzer: loadAnalyzer, reveal: reveal}
 	err = wails.Run(&options.App{
 		Title:       "Mixmate",
 		Width:       1100,
 		Height:      760,
 		MinWidth:    640,
 		MinHeight:   480,
-		AssetServer: &assetserver.Options{Assets: pages},
+		AssetServer: &assetserver.Options{Assets: pages, Handler: http.HandlerFunc(app.serveAudio)},
 		OnStartup: func(ctx context.Context) {
 			app.emit = func() { runtime.EventsEmit(ctx, "changed") }
 			app.pick = func() (string, error) {
@@ -47,6 +49,9 @@ func main() {
 		},
 		OnShutdown: func(context.Context) { app.close() },
 		Bind:       []any{app},
+		// A preview starts after its file has loaded, which no longer counts as
+		// a response to the click.
+		Mac: &mac.Options{Preferences: &mac.Preferences{EnableAutoplayWithoutUserAction: mac.Enabled}},
 	})
 	if err != nil {
 		log.Fatal(err)

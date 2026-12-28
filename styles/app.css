@@ -1,0 +1,25 @@
+/* The source of frontend/style.css. Build it with: go run ./tools/css */
+@import "tailwindcss" source(none);
+@source "../frontend/*.{html,js}";
+@plugin "../assets/css/daisyui.mjs" {
+  themes: light --default, dark --prefersdark;
+  logs: false;
+}
+
+/* DaisyUI's light and dark themes, with Mixmate's own accent. */
+:root {
+  --color-primary: #c2185b;
+  --color-primary-content: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-primary: #f0588f;
+    --color-primary-content: #1c0a12;
+  }
+}
+
+/* Column headings: a button that looks like text, with an arrow when sorted. */
+@utility sort {
+  @apply hover:text-base-content group-aria-[sort]:text-base-content;
+  @apply group-aria-[sort=ascending]:after:content-['_↑'] group-aria-[sort=descending]:after:content-['_↓'];
+}

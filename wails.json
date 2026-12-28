@@ -3,6 +3,7 @@
   "name": "Mixmate",
   "outputfilename": "Mixmate",
   "frontend:dir": "frontend",
+  "frontend:build": "go run ../tools/css",
   "info": {
     "productName": "Mixmate",
     "productVersion": "0.1.0",

@@ -2,6 +2,8 @@ package main
 
 import (
 	"errors"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,6 +12,7 @@ import (
 
 	"github.com/stefankn/mixmate/internal/features"
 	"github.com/stefankn/mixmate/internal/library"
+	"github.com/stefankn/mixmate/internal/section"
 	"github.com/stefankn/mixmate/internal/store"
 )
 
@@ -133,5 +136,76 @@ func TestFolderProblems(t *testing.T) {
 		if s := waitFor(t, a, "result", idle); !strings.Contains(s.Problem.Message, want) {
 			t.Errorf("got %+v, want %q", s.Problem, want)
 		}
+	}
+}
+
+func TestMatches(t *testing.T) {
+	a := newApp(t, filepath.Join(t.TempDir(), "library.db"), func(f store.File) (store.Track, error) {
+		tr, _ := measure(f)
+		switch name := filepath.Base(f.Path); name {
+		case "near.mp3":
+			tr.Whole.Tempo = 124
+		case "far.mp3":
+			tr.Whole.Tempo = 170
+		}
+		tr.Sections = []store.Section{
+			{Span: section.Span{Start: 0, End: 30}, Summary: features.Summary{Loudness: -20}, Embedding: []float32{1}},
+			{Span: section.Span{Start: 15, End: 45}, Summary: features.Summary{Loudness: -9}, Embedding: []float32{1}},
+		}
+		return tr, nil
+	})
+	var revealed string
+	a.reveal = func(p string) error { revealed = p; return nil }
+	music := musicFolder(t, "query.mp3", "near.mp3", "far.mp3")
+	choose(a, music)
+	waitFor(t, a, "result", idle)
+	query, near, far := filepath.Join(music, "query.mp3"), filepath.Join(music, "near.mp3"), filepath.Join(music, "far.mp3")
+
+	r := a.Matches(query)
+	if r.Track.Path != query || r.Track.Highlight != 15 || len(r.Matches) != 2 || r.Matches[0].Track.Path != near ||
+		!r.Matches[0].Blends || r.Matches[1].Blends {
+		t.Fatalf("got %+v", r)
+	}
+	if err := a.Rate(query, near, 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Rate(query, near, 5); err == nil {
+		t.Error("accepted a rating of 5")
+	}
+	o := a.Options()
+	if o.Sound != 0.45 {
+		t.Errorf("default options: %+v", o)
+	}
+	o.Tempo, o.BlendOnly = 0, true
+	if err := a.SetOptions(o); err != nil {
+		t.Fatal(err)
+	}
+	if got := a.Options(); got != o {
+		t.Errorf("got %+v, want %+v", got, o)
+	}
+	if r = a.Matches(query); len(r.Matches) != 1 || r.Matches[0].Rating != 1 {
+		t.Errorf("got %+v", r)
+	}
+	if got := a.Matches(filepath.Join(music, "gone.mp3")); got.Track.Path != "" || len(got.Matches) != 0 {
+		t.Errorf("unknown track: %+v", got)
+	}
+
+	if err := a.Reveal(far); err != nil || revealed != far {
+		t.Errorf("revealed %q, %v", revealed, err)
+	}
+	outside := filepath.Join(musicFolder(t, "secret.mp3"), "secret.mp3")
+	if err := a.Reveal(outside); err == nil {
+		t.Error("revealed a file outside the library")
+	}
+	get := func(path string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		a.serveAudio(w, httptest.NewRequest("GET", "/audio?path="+url.QueryEscape(path), nil))
+		return w
+	}
+	if w := get(near); w.Code != 200 || w.Body.String() != "near.mp3" || w.Header().Get("Content-Type") != "audio/mpeg" {
+		t.Errorf("got %d %q %v", w.Code, w.Body, w.Header())
+	}
+	if w := get(outside); w.Code != 404 {
+		t.Errorf("served a file outside the library: %d", w.Code)
 	}
 }

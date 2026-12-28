@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"time"
 
 	_ "modernc.org/sqlite"
 
@@ -56,6 +57,13 @@ CREATE TABLE embeddings (
 CREATE TABLE settings (
 	name  TEXT PRIMARY KEY,
 	value TEXT NOT NULL
+);`, `
+CREATE TABLE ratings ( -- would the second track work after the first?
+	first  INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+	second INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+	value  INTEGER NOT NULL, -- 1 is thumbs up, -1 is thumbs down
+	rated  INTEGER NOT NULL, -- Unix seconds
+	PRIMARY KEY (first, second)
 );`,
 }
 
@@ -280,6 +288,48 @@ func (s *Store) SetSetting(name, value string) error {
 	_, err := s.db.Exec(`INSERT INTO settings (name, value) VALUES (?, ?)
 		ON CONFLICT (name) DO UPDATE SET value = excluded.value`, name, value)
 	return err
+}
+
+// Rate saves whether the track at path second works after the one at path first:
+// 1 for yes, -1 for no, 0 to remove the rating.
+func (s *Store) Rate(first, second string, value int) error {
+	if value == 0 {
+		_, err := s.db.Exec(`DELETE FROM ratings WHERE first = (SELECT id FROM tracks WHERE path = ?)
+			AND second = (SELECT id FROM tracks WHERE path = ?)`, first, second)
+		return err
+	}
+	result, err := s.db.Exec(`
+		INSERT INTO ratings (first, second, value, rated)
+		SELECT a.id, b.id, ?, ? FROM tracks a, tracks b WHERE a.path = ? AND b.path = ?
+		ON CONFLICT (first, second) DO UPDATE SET value = excluded.value, rated = excluded.rated`,
+		value, time.Now().Unix(), first, second)
+	if err != nil {
+		return err
+	}
+	if n, err := result.RowsAffected(); err != nil || n == 0 {
+		return errors.Join(err, errors.New("unknown track"))
+	}
+	return nil
+}
+
+// Ratings returns the ratings of tracks after the one at path first, by path.
+func (s *Store) Ratings(first string) (map[string]int, error) {
+	rows, err := s.db.Query(`SELECT b.path, value FROM ratings
+		JOIN tracks a ON a.id = first JOIN tracks b ON b.id = second WHERE a.path = ?`, first)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]int{}
+	for rows.Next() {
+		var path string
+		var value int
+		if err := rows.Scan(&path, &value); err != nil {
+			return nil, err
+		}
+		out[path] = value
+	}
+	return out, rows.Err()
 }
 
 func encode(v []float32) []byte {

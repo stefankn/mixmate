@@ -39,6 +39,12 @@ type Match struct {
 // score and never hides a match: tempo changes at a transition are normal.
 const easyStretch = 0.08
 
+// Blends reports whether the tempos are close enough to mix without a clear
+// tempo change. It is false if a tempo is unknown.
+func (m Match) Blends() bool {
+	return m.from != 0 && m.to != 0 && m.Stretch <= easyStretch
+}
+
 // Transition describes how the tempos meet.
 func (m Match) Transition() string {
 	if m.from == 0 || m.to == 0 {
@@ -52,7 +58,7 @@ func (m Match) Transition() string {
 		at = fmt.Sprintf(" (double of %.1f)", m.to)
 	}
 	kind := "tempo change"
-	if m.Stretch <= easyStretch {
+	if m.Blends() {
 		kind = "blend"
 	}
 	return fmt.Sprintf("%s, %.0f%%: %.1f to %.1f BPM%s", kind, 100*m.Stretch, m.from, m.to*m.factor, at)

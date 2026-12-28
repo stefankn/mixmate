@@ -15,15 +15,17 @@ and findings here; keep the plan in line with them.
 - Step 2, find good matches: done. Stefan agreed on 28 December 2026 that the
   listening test is good enough, although the known pairs are not all in the
   top 10. Ratings from the app are the next source for tuning.
-- Step 3, build the app: the window, folder picker, analysis progress and a plain
-  track list are written; Stefan has not checked them yet. Still to do: search
-  and sorting, matches with sliders and thumbs, preview, corrections, the map.
+- Step 3, build the app: Stefan confirmed that the window, folder picker and
+  analysis progress work. Search, sorting, matches with sliders and thumbs,
+  preview and "Show file" are written; Stefan has not checked them yet. Still to
+  do: tempo and key corrections, the map.
 
 ## Commands
 
 ```
 go run ./tools/fetch                       # download the model and ONNX Runtime
 go test ./...
+go run ./tools/css                         # rebuild frontend/style.css
 go run github.com/wailsapp/wails/v2/cmd/wails@v2.17.5 build -skipbindings   # makes build/bin/Mixmate.app
 go run ./cmd/analyze testdata/tracks       # analyse and print the top 10 per track
 go run ./cmd/analyze -pairs testdata/pairs.txt testdata/tracks   # ranks of known pairs
@@ -55,19 +57,30 @@ tools/reference/.venv/bin/python tools/reference/features.py    # tempo, key
 
 ## Decisions
 
-- **The interface is plain HTML, CSS and JavaScript** in `frontend/`, without a
-  framework, npm or a build step. `app.go` holds the logic and knows nothing about
-  windows, so it is tested without one; `main.go` connects it to Wails.
+- **The interface is HTML and JavaScript with Tailwind CSS and DaisyUI**, in
+  `frontend/`, without npm or a JavaScript framework. Stefan asked for both on
+  28 December 2026. `app.go` holds the logic and knows nothing about windows, so
+  it is tested without one; `main.go` connects it to Wails.
+- **`frontend/style.css` is generated; do not edit it.** Use classes in the HTML
+  and JavaScript, and change colours in `styles/app.css`. `tools/css` builds it
+  with the standalone Tailwind program and DaisyUI's plugin file, both pinned by
+  checksum. `wails build` runs it too. Commit the result, so that tests and GitHub
+  work without Tailwind. Write class names out in full, or Tailwind misses them.
 - **One `State` for the whole interface.** The backend only signals that something
   changed, and the page then asks for `State` at most twice a second.
 - **The app keeps its own database** in the user's app data folder, under
   `Mixmate`. `cmd/analyze` uses `.mixmate/` in the project.
 - **Database changes** go in a new entry of `migrations` in `internal/store`.
+- **Preview loads the whole file into memory** (`frontend/player.js`) from
+  `/audio`, which only serves files in the library. It starts at the loudest
+  30-second section. Each track keeps its own position when switching.
+- **Ratings have a direction:** the second track after the first. They are stored
+  by track id and do not change the ranking yet.
 - **Tempo never hides a match.** The plan had a hard limit of 8% stretch.
   Stefan often changes tempo at the transition, and both first known pairs need
   more: 17% and 26%. The tempo score now falls gradually, and 8% only separates
-  "blend" from "tempo change" in the output. An optional limit, off by default,
-  can come with the sliders in step 3.
+  "blend" from "tempo change". The app has an optional "Hide tempo changes", off
+  by default.
 - **The style model stays** (`discogs-effnet-bsdynamic-1`). The relationship
   model (`discogs_multi_embeddings-effnet-bs64-1`) is not clearly better on the
   known pairs, and it only takes batches of exactly 64 patches.

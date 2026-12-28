@@ -10,7 +10,6 @@ import (
 	"sync"
 
 	"github.com/stefankn/mixmate/internal/embed"
-	"github.com/stefankn/mixmate/internal/features"
 	"github.com/stefankn/mixmate/internal/library"
 	"github.com/stefankn/mixmate/internal/store"
 )
@@ -18,8 +17,9 @@ import (
 // App is what the interface can call: its exported methods. It knows nothing
 // about windows, so it can be tested without one.
 type App struct {
-	emit     func()                 // tells the interface to ask for State
-	pick     func() (string, error) // shows the folder dialog; empty if cancelled
+	reveal   func(path string) error // shows a file in Finder or Explorer
+	emit     func()                  // tells the interface to ask for State
+	pick     func() (string, error)  // shows the folder dialog; empty if cancelled
 	analyzer func() (library.Analyzer, error)
 
 	store *store.Store
@@ -37,6 +37,7 @@ type App struct {
 	problem  Problem
 	tracks   map[string]store.Track
 	failures map[string]Failure
+	shelf    *shelf // built from tracks when needed
 }
 
 // Problem is something the user should know. Details are technical and hidden
@@ -53,19 +54,6 @@ type Failure struct {
 	Details string `json:"details"`
 }
 
-// Row is a track in the library list.
-type Row struct {
-	Path     string  `json:"path"`
-	Artist   string  `json:"artist"`
-	Title    string  `json:"title"`
-	Duration float64 `json:"duration"` // seconds
-	Tempo    float64 `json:"tempo"`    // BPM; 0 if unknown
-	Key      string  `json:"key"`
-	Camelot  string  `json:"camelot"`
-	KeySure  bool    `json:"keySure"`
-	Energy   float64 `json:"energy"` // 0 to 1 within this library
-}
-
 // State is everything the interface shows.
 type State struct {
 	Folder   string    `json:"folder"`
@@ -78,9 +66,6 @@ type State struct {
 	Failures []Failure `json:"failures"`
 	Tracks   []Row     `json:"tracks"`
 }
-
-// sureKey is the confidence from which a key is shown without a question mark.
-const sureKey = 0.2
 
 func (a *App) open(database string) {
 	s, err := store.Open(database)
@@ -148,7 +133,7 @@ func (a *App) State() State {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	s := State{Folder: a.folder, Busy: a.busy, Done: a.done, Total: a.total, Halted: a.halted,
-		Problem: a.problem, Failures: []Failure{}, Tracks: []Row{}}
+		Problem: a.problem, Failures: []Failure{}}
 	if a.folder != "" {
 		s.Name = filepath.Base(a.folder)
 	}
@@ -157,25 +142,7 @@ func (a *App) State() State {
 	}
 	sort.Slice(s.Failures, func(i, j int) bool { return s.Failures[i].Name < s.Failures[j].Name })
 
-	paths := make([]string, 0, len(a.tracks))
-	for p := range a.tracks {
-		paths = append(paths, p)
-	}
-	sort.Strings(paths)
-	summaries := make([]features.Summary, len(paths))
-	for i, p := range paths {
-		summaries[i] = a.tracks[p].Whole.Summary
-	}
-	energy := features.Energy(summaries)
-	for i, p := range paths {
-		t := a.tracks[p]
-		artist, title := library.Names(t)
-		s.Tracks = append(s.Tracks, Row{
-			Path: p, Artist: artist, Title: title, Duration: t.Duration,
-			Tempo: t.Whole.Tempo, Key: t.Whole.Key.String(), Camelot: t.Whole.Key.Camelot(),
-			KeySure: t.Whole.KeyConfidence >= sureKey, Energy: energy[i],
-		})
-	}
+	s.Tracks = a.shelved().rows
 	return s
 }
 
@@ -195,7 +162,7 @@ func (a *App) start(folder string) {
 
 	a.mu.Lock()
 	if folder != a.folder {
-		a.tracks = nil
+		a.tracks, a.shelf = nil, nil
 	}
 	a.folder, a.busy, a.halted, a.done, a.total = folder, true, false, 0, 0
 	a.problem, a.failures = Problem{}, map[string]Failure{}
@@ -252,7 +219,7 @@ func (a *App) run(ctx context.Context, folder string) Problem {
 		return Problem{"Mixmate can't read its library.", err.Error()}
 	}
 	a.mu.Lock()
-	a.tracks, a.failures, a.total = tracks, failures, len(todo)
+	a.tracks, a.failures, a.total, a.shelf = tracks, failures, len(todo), nil
 	a.mu.Unlock()
 	a.emit()
 
@@ -272,6 +239,7 @@ func (a *App) run(ctx context.Context, folder string) Problem {
 			a.failures[t.Path] = failure(t.Path, err)
 		} else {
 			a.tracks[t.Path] = t
+			a.shelf = nil
 		}
 		a.done, a.total = done, total
 		a.mu.Unlock()

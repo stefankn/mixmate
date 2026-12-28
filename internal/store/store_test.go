@@ -114,3 +114,35 @@ func TestUpgradeKeepsTracks(t *testing.T) {
 		t.Error("an older app opened a newer database")
 	}
 }
+
+func TestRatings(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "library.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	for _, p := range []string{"/a", "/b", "/c"} {
+		if err := s.Save(example(p), "m"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, r := range []struct {
+		first, second string
+		value         int
+	}{{"/a", "/b", 1}, {"/a", "/b", -1}, {"/a", "/c", 1}, {"/a", "/c", 0}, {"/b", "/a", 1}} {
+		if err := s.Rate(r.first, r.second, r.value); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.Rate("/a", "/gone", 1); err == nil {
+		t.Error("rated an unknown track")
+	}
+	// Analysing a track again must not lose its ratings.
+	if err := s.Save(example("/a"), "m"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Ratings("/a")
+	if err != nil || !reflect.DeepEqual(got, map[string]int{"/b": -1}) {
+		t.Errorf("got %v, %v", got, err)
+	}
+}

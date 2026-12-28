@@ -1,53 +1,104 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="h-full">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mixmate</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
-<main id="welcome" hidden>
-  <h1>Find tracks that fit together</h1>
-  <p>Choose the folder with your music. Mixmate listens to every track and works out its tempo, key, energy and sound. Your music stays on this computer and is never changed.</p>
-  <button class="primary" data-do="ChooseFolder">Choose music folder</button>
+<body class="flex h-full cursor-default flex-col text-sm select-none">
+<main id="welcome" class="m-auto max-w-xl p-8 text-center" hidden>
+  <h1 class="text-3xl font-bold text-balance">Find tracks that fit together</h1>
+  <p class="mt-4 mb-7 text-base text-pretty text-base-content/70">Choose the folder with your music. Mixmate listens to every track and works out its tempo, key, energy and sound. Your music stays on this computer and is never changed.</p>
+  <button class="btn btn-primary btn-lg" data-do="ChooseFolder">Choose music folder</button>
 </main>
 
-<div id="library" hidden>
-  <header>
-    <div>
-      <h1 id="name"></h1>
-      <p id="summary"></p>
+<div id="library" class="flex min-h-0 flex-1 flex-col" hidden>
+  <header class="flex items-center gap-2 px-5 py-4">
+    <div class="min-w-0 flex-1">
+      <h1 id="name" class="truncate text-xl font-bold"></h1>
+      <p id="summary" class="text-base-content/70"></p>
     </div>
-    <button data-do="Scan" id="scan">Check for new music</button>
-    <button data-do="ChooseFolder">Change folder</button>
+    <button class="btn btn-sm" data-do="Scan" id="scan">Check for new music</button>
+    <button class="btn btn-sm" data-do="ChooseFolder">Change folder</button>
   </header>
 
-  <section id="progress" hidden>
-    <div>
+  <section id="progress" class="flex items-center gap-5 border-y border-base-300 bg-base-200 px-5 py-3" hidden>
+    <div class="min-w-0 flex-1">
       <p id="progress-text" role="status"></p>
-      <progress id="bar"></progress>
+      <progress id="bar" class="progress progress-primary mt-1 block w-full"></progress>
     </div>
-    <button data-do="Cancel" id="cancel">Cancel</button>
+    <button class="btn btn-sm" data-do="Cancel" id="cancel">Cancel</button>
   </section>
 
-  <div id="scroll">
-    <table id="tracks" hidden>
-      <thead><tr><th>Title</th><th>Artist</th><th class="number">BPM</th><th>Key</th><th>Energy</th><th class="number">Length</th></tr></thead>
+  <div id="find" class="flex items-center gap-4 px-5 py-3" hidden>
+    <input id="search" type="search" class="input input-sm w-72" placeholder="Search by title, artist or key" aria-label="Search your tracks">
+    <p class="text-base-content/70 max-md:hidden">Click a track to see what fits with it</p>
+  </div>
+
+  <div class="flex-1 overflow-auto">
+    <table id="tracks" class="table table-sm table-pin-rows table-fixed" hidden>
+      <thead><tr>
+        <th data-sort="title" class="group w-[32%] pl-5"><button class="sort">Title</button></th>
+        <th data-sort="artist" class="group w-[22%]"><button class="sort">Artist</button></th>
+        <th data-sort="tempo" class="group text-right"><button class="sort">BPM</button></th>
+        <th data-sort="camelot" class="group w-40"><button class="sort">Key</button></th>
+        <th data-sort="energy" class="group max-md:hidden"><button class="sort">Energy</button></th>
+        <th data-sort="duration" class="group pr-5 text-right"><button class="sort">Length</button></th>
+      </tr></thead>
       <tbody></tbody>
     </table>
+    <p id="nothing" class="px-5 py-8 text-center text-base-content/70" hidden>No tracks match your search.</p>
   </div>
 </div>
 
-<aside id="problem" role="alert" hidden>
+<div id="matches" class="flex min-h-0 flex-1 flex-col" hidden>
+  <header class="flex items-center gap-3 px-5 py-4">
+    <button class="btn btn-sm" id="back">Back</button>
+    <div class="min-w-0 flex-1">
+      <h1 id="chosen-title" class="truncate text-xl font-bold"></h1>
+      <p id="chosen-about" class="text-base-content/70"></p>
+    </div>
+    <button class="btn btn-sm" id="chosen-play">Play</button>
+    <button class="btn btn-sm" id="chosen-reveal">Show file</button>
+  </header>
+
+  <section id="options" class="flex flex-wrap items-end gap-x-5 gap-y-3 border-y border-base-300 bg-base-200 px-5 py-3" aria-label="What matters most">
+    <label class="min-w-28 flex-1">Sound <output class="text-base-content/70 tabular-nums"></output><input type="range" min="0" max="100" class="range range-primary range-xs mt-1 block w-full" data-weight="sound"></label>
+    <label class="min-w-28 flex-1">Key <output class="text-base-content/70 tabular-nums"></output><input type="range" min="0" max="100" class="range range-primary range-xs mt-1 block w-full" data-weight="key"></label>
+    <label class="min-w-28 flex-1">Tempo <output class="text-base-content/70 tabular-nums"></output><input type="range" min="0" max="100" class="range range-primary range-xs mt-1 block w-full" data-weight="tempo"></label>
+    <label class="min-w-28 flex-1">Energy <output class="text-base-content/70 tabular-nums"></output><input type="range" min="0" max="100" class="range range-primary range-xs mt-1 block w-full" data-weight="energy"></label>
+    <label class="flex items-center gap-2 self-center"><input type="checkbox" class="toggle toggle-primary toggle-sm" id="blend-only"> Hide tempo changes</label>
+    <button class="btn btn-sm self-center" id="reset">Reset</button>
+  </section>
+
+  <div class="scroll flex-1 overflow-auto">
+    <ol id="list"></ol>
+    <p id="no-matches" class="px-5 py-8 text-center text-base-content/70" hidden></p>
+  </div>
+</div>
+
+<section id="player" class="flex items-center gap-4 border-t border-base-300 bg-base-200 px-5 py-3" aria-label="Player" hidden>
+  <button id="toggle" class="btn btn-primary btn-sm w-20">Play</button>
+  <div id="sides" class="join min-w-0 flex-2" role="group" aria-label="Switch between the two tracks">
+    <button class="btn btn-sm join-item block min-w-0 flex-1 truncate aria-pressed:btn-primary" data-side="0"></button>
+    <button class="btn btn-sm join-item block min-w-0 flex-1 truncate aria-pressed:btn-primary" data-side="1"></button>
+  </div>
+  <input type="range" id="seek" class="range range-primary range-xs min-w-28 flex-1" min="0" max="1" step="0.1" value="0" aria-label="Position">
+  <span id="time" class="min-w-24 text-right text-base-content/70 tabular-nums"></span>
+</section>
+
+<aside id="problem" role="alert" class="alert alert-error alert-soft m-5 text-base-content block shrink-0" hidden>
   <p id="problem-text"></p>
-  <details><summary>Details</summary><pre id="problem-details"></pre></details>
+  <details class="mt-1"><summary>Details</summary><pre id="problem-details" class="mt-1 text-xs wrap-anywhere whitespace-pre-wrap select-text"></pre></details>
 </aside>
 
-<details id="failures" hidden>
-  <summary id="failures-title"></summary>
-  <ul></ul>
+<details id="failures" class="max-h-2/5 shrink-0 overflow-auto border-t border-base-300 px-5 py-3" hidden>
+  <summary id="failures-title" class="text-base-content/70"></summary>
+  <ul class="mt-2 space-y-1"></ul>
 </details>
 <script src="app.js"></script>
+<script src="player.js"></script>
+<script src="matches.js"></script>
 </body>
 </html>
