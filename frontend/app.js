@@ -14,6 +14,24 @@ function element(tag, text, className) {
   return e;
 }
 
+// icon makes one of the Lucide icons in icons.js.
+function icon(name) {
+  const holder = document.createElement("template");
+  holder.innerHTML = '<svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + iconShapes[name] + "</svg>";
+  return holder.content.firstChild;
+}
+
+// setButton changes a button's icon and text. It leaves an unchanged button
+// alone, because replacing its contents during a click would lose the click.
+function setButton(button, name, text) {
+  if (button.textContent === text && button.dataset.icon === name) return;
+  button.dataset.icon = name;
+  button.replaceChildren(icon(name), text);
+}
+
+for (const e of document.querySelectorAll("[data-icon]")) e.prepend(icon(e.dataset.icon));
+
 function keyLabel(t) {
   // Codes get the Camelot wheel's colours, so neighbouring keys look alike.
   const code = element("span", t.camelot, "badge badge-sm mr-2 w-10 tabular-nums " +
@@ -37,11 +55,11 @@ const tempo = t => t.tempo ? t.tempo.toFixed(1) : "–";
 const fullName = t => t.artist ? t.artist + " – " + t.title : t.title;
 
 function row(t) {
-  const tr = element("tr", undefined, "hover:bg-base-200");
+  const tr = element("tr", undefined, "hover:bg-base-300!");
   tr.dataset.path = t.path;
   const title = element("td", undefined, "truncate pl-5 font-medium"), artist = element("td", t.artist, "truncate"),
     key = element("td", undefined, "truncate"), energy = element("td", undefined, "max-md:hidden");
-  title.append(element("button", t.title)); // so the keyboard can open it too
+  title.append(element("button", t.title, "block max-w-full truncate")); // so the keyboard can open it too
   title.title = t.title;
   artist.title = t.artist;
   key.append(...keyLabel(t));
@@ -77,8 +95,13 @@ function drawTracks() {
   if (now === drawn) return; // keeps focus and scrolling steady
   drawn = now;
   for (const th of document.querySelectorAll("th[data-sort]")) {
-    if (th.dataset.sort === sorting.by) th.setAttribute("aria-sort", sorting.up ? "ascending" : "descending");
-    else th.removeAttribute("aria-sort");
+    th.querySelector("svg")?.remove();
+    if (th.dataset.sort === sorting.by) {
+      th.setAttribute("aria-sort", sorting.up ? "ascending" : "descending");
+      th.querySelector("button").append(icon(sorting.up ? "arrow-up" : "arrow-down"));
+    } else {
+      th.removeAttribute("aria-sort");
+    }
   }
   $("tracks").querySelector("tbody").replaceChildren(...visible.map(row));
   $("nothing").hidden = !tracks.length || visible.length > 0;
@@ -109,7 +132,7 @@ function show(s) {
     $("bar").removeAttribute("value"); // moves without showing an amount
   }
   const cancel = $("cancel");
-  cancel.textContent = s.busy ? "Cancel" : "Continue";
+  setButton(cancel, s.busy ? "x" : "play", s.busy ? "Cancel" : "Continue");
   cancel.dataset.do = s.busy ? "Cancel" : "Scan";
 
   $("problem").hidden = !s.problem.message;

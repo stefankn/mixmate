@@ -26,6 +26,7 @@ and findings here; keep the plan in line with them.
 go run ./tools/fetch                       # download the model and ONNX Runtime
 go test ./...
 go run ./tools/css                         # rebuild frontend/style.css
+go run ./tools/icons                       # rebuild frontend/icons.js after adding an icon
 go run github.com/wailsapp/wails/v2/cmd/wails@v2.17.5 build -skipbindings   # makes build/bin/Mixmate.app
 go run ./cmd/analyze testdata/tracks       # analyse and print the top 10 per track
 go run ./cmd/analyze -pairs testdata/pairs.txt testdata/tracks   # ranks of known pairs
@@ -66,6 +67,11 @@ tools/reference/.venv/bin/python tools/reference/features.py    # tempo, key
   with the standalone Tailwind program and DaisyUI's plugin file, both pinned by
   checksum. `wails build` runs it too. Commit the result, so that tests and GitHub
   work without Tailwind. Write class names out in full, or Tailwind misses them.
+- **Icons come from Lucide** (https://lucide.dev), which Stefan chose. Add a name
+  in `tools/icons`, run it, and use `icon("name")` or `data-icon="name"`. The
+  generated `frontend/icons.js` is committed. Buttons keep their text, except in
+  match rows in a small window. `frontend/lucide-license.txt` must ship with the
+  app; credit Lucide in the About screen of step 4 too.
 - **One `State` for the whole interface.** The backend only signals that something
   changed, and the page then asks for `State` at most twice a second.
 - **The app keeps its own database** in the user's app data folder, under

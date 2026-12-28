@@ -76,7 +76,7 @@ function drawPlayer() {
   const s = sideNow();
   $("player").hidden = !s;
   if (!s) return;
-  $("toggle").textContent = s.audio.paused ? "Play" : "Pause";
+  setButton($("toggle"), s.audio.paused ? "play" : "pause", s.audio.paused ? "Play" : "Pause");
   document.querySelectorAll("#sides button").forEach((b, i) => {
     const other = player.sides[i];
     b.hidden = !other;

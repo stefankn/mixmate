@@ -8,6 +8,8 @@
 /assets/onnxruntime/
 # Downloaded by `go run ./tools/css`.
 /assets/css/
+# Downloaded by `go run ./tools/icons`.
+/assets/icons/
 /tools/reference/.venv/
 __pycache__/
 # Results of `go run ./cmd/analyze`.

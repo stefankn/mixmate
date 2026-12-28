@@ -41,12 +41,17 @@ async function loadMatches(fromTop) {
   drawPlayer();
 }
 
-const thumb = '<svg class="h-5 w-4.5 fill-none stroke-current stroke-[1.6] [stroke-linejoin:round]" viewBox="0 0 18 20" aria-hidden="true"><path d="M1.5 9h3v9h-3zM4.5 9.5 8.5 2c1.5 0 2.3 1 2 2.6L10 8h5c1.200 0 1.900 1 1.700 2.100l-1.300 6.300c-.2 1-.9 1.600-1.900 1.600H4.500"/></svg>';
+// rowButton shows only its icon in a small window; its title explains it.
+function rowButton(name, text, title) {
+  const b = element("button", undefined, "btn btn-sm max-md:btn-square");
+  b.title = title;
+  b.append(icon(name), element("span", text, "max-md:hidden"));
+  return b;
+}
 
 function thumbButton(value, label, m) {
   const b = element("button", undefined, "thumb btn btn-sm btn-square aria-pressed:btn-primary");
-  b.innerHTML = thumb; // fixed text, nothing from files
-  if (value < 0) b.firstChild.style.transform = "rotate(180deg)";
+  b.append(icon(value > 0 ? "thumbs-up" : "thumbs-down"));
   b.title = label;
   b.setAttribute("aria-label", label);
   b.dataset.value = value;
@@ -65,7 +70,7 @@ function thumbButton(value, label, m) {
 
 function matchRow(m, i) {
   const t = m.track, li = element("li", undefined,
-    "grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-base-300 px-5 py-2.5 md:grid-cols-[1.75rem_minmax(0,1fr)_13.5rem_auto] [&.playing]:bg-base-200");
+    "grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-base-300 px-5 py-2.5 md:grid-cols-[1.75rem_minmax(0,1fr)_13.5rem_auto] not-[.playing]:even:bg-base-200 [&.playing]:bg-primary/15");
   li.dataset.path = t.path;
 
   const song = element("div"), name = element("p", undefined, "truncate"),
@@ -74,7 +79,7 @@ function matchRow(m, i) {
   name.title = fullName(t);
   const how = m.how[0].toUpperCase() + m.how.slice(1);
   about.append(...keyLabel(t), " · ", element("span", how, m.blends ? "" : "text-base-content"));
-  if (m.shift) about.append(" · " + (m.shift > 0 ? "up" : "down") + " a semitone fits better");
+  if (m.shift) about.append(" · try a semitone " + (m.shift > 0 ? "up" : "down"));
   about.title = about.textContent;
   song.append(name, about);
 
@@ -90,11 +95,10 @@ function matchRow(m, i) {
     parts.append(part);
   }
 
-  const actions = element("div", undefined, "flex gap-1.5"), play = element("button", "Play", "btn btn-sm"),
-    open = element("button", "Matches", "btn btn-sm");
-  play.title = "Play this track, ready to switch to the chosen one";
+  const actions = element("div", undefined, "flex gap-1.5"), 
+    play = rowButton("play", "Play", "Play this track, ready to switch to the chosen one"),
+    open = rowButton("list-music", "Matches", "See what fits with this track");
   play.addEventListener("click", () => playTracks([chosen, t], 1));
-  open.title = "See what fits with this track";
   open.addEventListener("click", () => openMatches(t.path));
   actions.append(play, thumbButton(1, "Works well", m), thumbButton(-1, "Doesn't work", m), open);
 

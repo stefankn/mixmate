@@ -18,8 +18,7 @@
   }
 }
 
-/* Column headings: a button that looks like text, with an arrow when sorted. */
+/* Column headings: a button that looks like text, with room for an arrow. */
 @utility sort {
-  @apply hover:text-base-content group-aria-[sort]:text-base-content;
-  @apply group-aria-[sort=ascending]:after:content-['_↑'] group-aria-[sort=descending]:after:content-['_↓'];
+  @apply inline-flex items-center gap-1 hover:text-base-content group-aria-[sort]:text-base-content;
 }
