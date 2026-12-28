@@ -40,6 +40,10 @@ type App struct {
 	corrections map[string]store.Correction
 	failures    map[string]Failure
 	shelf       *shelf // built from tracks when needed
+
+	mapping sync.Mutex // guards the fields below
+	mapped  string     // the files that places was made for
+	places  []Place
 }
 
 // Problem is something the user should know. Code is the name of a text in

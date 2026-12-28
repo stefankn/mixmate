@@ -35,11 +35,13 @@ for (const e of document.querySelectorAll("[data-icon]")) e.prepend(icon(e.datas
 const translateKey = key => key.replace(/major|minor/, word => text(word));
 const keyName = t => translateKey(t.key);
 
+const hue = t => (parseInt(t.camelot, 10) - 1) * 30;
+
 function keyLabel(t) {
   // Codes get the Camelot wheel's colours, so neighbouring keys look alike.
   const code = element("span", t.camelot, "badge badge-sm mr-2 w-10 tabular-nums " +
     (t.keySure ? "border-transparent bg-[hsl(var(--hue)_65%_82%)] text-black" : "badge-outline border-base-content/30"));
-  code.style.setProperty("--hue", (parseInt(t.camelot, 10) - 1) * 30);
+  code.style.setProperty("--hue", hue(t));
   if (t.keyCorrected) code.title = text("correctedTitle");
   else if (!t.keySure) code.title = text("keyUnsure");
   return [code, keyName(t) + (t.keySure ? "" : "?")];
@@ -92,8 +94,10 @@ function found(t, words) {
   return words.every(w => text.includes(w));
 }
 
+const searchWords = () => plain($("search").value).split(/\s+/).filter(Boolean);
+
 function drawTracks() {
-  const words = plain($("search").value).split(/\s+/).filter(Boolean);
+  const words = searchWords();
   const visible = sorted(tracks.filter(t => found(t, words)));
   const now = JSON.stringify([visible, sorting]);
   if (now === drawn) return; // keeps focus and scrolling steady
@@ -161,7 +165,9 @@ function show(s) {
 
   $("tracks").hidden = $("find").hidden = !s.tracks.length;
   tracks = s.tracks;
+  busy = s.busy;
   drawTracks();
+  drawView();
 }
 
 // Changes can come many times a second; redraw at most twice a second.
@@ -182,7 +188,10 @@ for (const select of document.querySelectorAll("select[data-language]"))
     show(await app().State());
   });
 
-$("search").addEventListener("input", drawTracks);
+$("search").addEventListener("input", () => {
+  drawTracks();
+  drawView();
+});
 
 $("tracks").addEventListener("click", e => {
   const th = e.target.closest("th[data-sort]"), tr = e.target.closest("tr[data-path]");

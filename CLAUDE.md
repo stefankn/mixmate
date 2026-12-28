@@ -18,7 +18,8 @@ and findings here; keep the plan in line with them.
 - Step 3, build the app: Stefan confirmed that the window, folder picker and
   analysis progress work. Search, sorting, matches with sliders and thumbs,
   preview, "Show file", and tempo and key corrections are written; Stefan has not
-  confirmed the preview, "Show file" and corrections yet. Still to do: the map.
+  confirmed the preview, "Show file" and corrections yet. The map is written too.
+  Step 3 is complete once Stefan has checked these.
 
 ## Commands
 
@@ -93,6 +94,10 @@ tools/reference/.venv/bin/python tools/reference/features.py    # tempo, key
   a new analysis and can be undone. They are applied in `shelved` in `matches.go`
   and count as fully certain. Choosing the measured key by name confirms it, which
   removes the question mark. They are also material for checking the key detection.
+- **The map uses t-SNE** on the whole-track embeddings, in `internal/layout`,
+  written in Go without a dependency. The same files give the same map, but adding
+  a track can move the others, so during an analysis the page keeps the old map.
+  Distances between far groups mean little; do not present them as a score.
 - **Tempo never hides a match.** The plan had a hard limit of 8% stretch.
   Stefan often changes tempo at the transition, and both first known pairs need
   more: 17% and 26%. The tempo score now falls gradually, and 8% only separates
@@ -170,6 +175,10 @@ tools/reference/.venv/bin/python tools/reference/features.py    # tempo, key
   in `Pop3.als` are no more alike than other parts of the same songs (mean
   percentile 50, chance is 50). Only sound was compared per section, not tempo,
   key, energy or vocals. Settle this before starting step 5.
+- **Map quality on the Pop library** (96 tracks): of each track's five most
+  similar tracks, 77% are among its ten nearest dots. The two main directions
+  (PCA) give 62%, chance 11%. It takes 0.02 s, 0.6 s for 1,000 tracks and 5 s for
+  3,000.
 - **How that mix is built:** songs overlap for 4 to 30 bars (median 13), no clip is
   transposed, and the project tempo moves between 78 and 115 BPM. The incoming
   song mostly enters within its first 20%.

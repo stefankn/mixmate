@@ -3,12 +3,14 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"path/filepath"
 	"sort"
 	"strings"
 
 	"github.com/stefankn/mixmate/internal/features"
+	"github.com/stefankn/mixmate/internal/layout"
 	"github.com/stefankn/mixmate/internal/library"
 	"github.com/stefankn/mixmate/internal/match"
 	"github.com/stefankn/mixmate/internal/store"
@@ -89,6 +91,7 @@ type shelf struct {
 	rows  []Row
 	items []match.Item
 	index map[string]int // by path
+	files string         // identifies the files and their versions
 }
 
 // shelved returns the current shelf. The caller holds mu.
@@ -112,6 +115,7 @@ func (a *App) shelved() *shelf {
 	for i, t := range tracks {
 		artist, title := library.Names(t)
 		s.index[t.Path] = i
+		s.files += fmt.Sprintln(t.File)
 		used, c := t.Whole.Summary, a.corrections[t.Path]
 		if c.Tempo != 0 {
 			used.Tempo, used.TempoConfidence = c.Tempo, 1
@@ -181,6 +185,35 @@ func (a *App) Matches(path string) MatchList {
 		}
 	}
 	return list
+}
+
+// Place is where a track is on the map, from 0 to 1 on both axes.
+type Place struct {
+	Path string  `json:"path"`
+	X    float64 `json:"x"`
+	Y    float64 `json:"y"`
+}
+
+// Map places the tracks so that those that sound alike are close together. It
+// can take seconds for thousands of tracks, so the result is kept until the
+// files change.
+func (a *App) Map() []Place {
+	a.mapping.Lock()
+	defer a.mapping.Unlock()
+	s := a.current()
+	if a.places != nil && a.mapped == s.files {
+		return a.places
+	}
+	embeddings := make([][]float32, len(s.items))
+	for i, it := range s.items {
+		embeddings[i] = it.Embedding
+	}
+	places := []Place{}
+	for i, p := range layout.Map(embeddings) {
+		places = append(places, Place{s.rows[i].Path, p.X, p.Y})
+	}
+	a.mapped, a.places = s.files, places
+	return places
 }
 
 // DefaultOptions returns the options of a new installation.

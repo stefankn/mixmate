@@ -38,10 +38,14 @@
 
   <div id="find" class="flex items-center gap-4 px-5 py-3" hidden>
     <label class="input input-sm w-72" data-icon="search"><input id="search" type="search" data-label="searchLabel"></label>
-    <p class="text-base-content/70 max-md:hidden" data-text="clickHint"></p>
+    <p id="hint" class="text-base-content/70 max-md:hidden"></p>
+    <div class="join ml-auto" role="group" data-label="viewLabel">
+      <button class="btn btn-sm join-item aria-pressed:btn-primary" data-view="list" data-icon="list" data-text="list"></button>
+      <button class="btn btn-sm join-item aria-pressed:btn-primary" data-view="map" data-icon="map" data-text="map"></button>
+    </div>
   </div>
 
-  <div class="flex-1 overflow-auto">
+  <div id="list-view" class="flex-1 overflow-auto">
     <table id="tracks" class="table table-zebra table-sm table-pin-rows table-fixed" hidden>
       <thead><tr>
         <th data-sort="title" class="group w-[28%] pl-5 md:w-[34%]"><button class="sort"><span data-text="title"></span></button></th>
@@ -54,6 +58,12 @@
       <tbody></tbody>
     </table>
     <p id="nothing" class="px-5 py-8 text-center text-base-content/70" data-text="nothingFound" hidden></p>
+  </div>
+
+  <div id="map" class="relative min-h-0 flex-1 overflow-hidden border-t border-base-300" hidden>
+    <p id="map-wait" class="py-8 text-center text-base-content/70" role="status" data-text="mapWait"></p>
+    <div id="map-dots"></div>
+    <div id="map-card" class="pointer-events-none absolute z-2 max-w-72 rounded-box border border-base-300 bg-base-100 px-3 py-2 shadow-lg" hidden></div>
   </div>
 </div>
 
@@ -138,6 +148,7 @@
 <script src="texts.js"></script>
 <script src="app.js"></script>
 <script src="player.js"></script>
+<script src="map.js"></script>
 <script src="matches.js"></script>
 </body>
 </html>

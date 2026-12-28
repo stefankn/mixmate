@@ -168,6 +168,13 @@ func TestMatches(t *testing.T) {
 		!r.Matches[0].Blends || r.Matches[0].From != 120 || r.Matches[0].To != 124 || r.Matches[1].Blends {
 		t.Fatalf("got %+v", r)
 	}
+	places := a.Map()
+	if len(places) != 3 || places[0].Path != far {
+		t.Errorf("got map %+v", places)
+	}
+	if again := a.Map(); &again[0] != &places[0] {
+		t.Error("calculated the same map twice")
+	}
 	if err := a.Rate(query, near, 1); err != nil {
 		t.Fatal(err)
 	}

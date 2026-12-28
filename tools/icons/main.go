@@ -25,7 +25,7 @@ var lucide = download.Asset{
 }
 
 var names = []string{
-	"arrow-down", "arrow-left", "arrow-up", "chevron-down", "folder-open", "folder-search", "info", "languages", "list-music", "pause", "pencil", "play",
+	"arrow-down", "arrow-left", "arrow-up", "chevron-down", "folder-open", "folder-search", "info", "languages", "list", "list-music", "map", "pause", "pencil", "play",
 	"refresh-cw", "rotate-ccw", "search", "thumbs-down", "thumbs-up", "x",
 }
 
