@@ -13,8 +13,9 @@ and findings here; keep the plan in line with them.
 
 - Step 1, prove the model in Go: done, on macOS and Windows.
 - Step 2, find good matches: tempo, key, energy, storage and scoring work.
-  Still to do: compare the style model with the relationship model, and test
-  on about 50 tracks with more known pairs.
+  The models are compared and there is a test set of 13 known pairs. Still to
+  do: get more known pairs into the top 10, and let Stefan judge suggestions
+  by ear.
 
 ## Commands
 
@@ -55,6 +56,9 @@ tools/reference/.venv/bin/python tools/reference/features.py    # tempo, key
   more: 17% and 26%. The tempo score now falls gradually, and 8% only separates
   "blend" from "tempo change" in the output. An optional limit, off by default,
   can come with the sliders in step 3.
+- **The style model stays** (`discogs-effnet-bsdynamic-1`). The relationship
+  model (`discogs_multi_embeddings-effnet-bs64-1`) is not clearly better on the
+  known pairs, and it only takes batches of exactly 64 patches.
 - **Own resampler** (`internal/audio/resample.go`). beep's only interpolates, so
   treble folds back into the audio.
 - **go-mp3 directly for MP3.** beep uses the same decoder but reads one sample
@@ -91,11 +95,18 @@ tools/reference/.venv/bin/python tools/reference/features.py    # tempo, key
   and Genie in a Bottle rank 8th and 10th for each other. My Love Is Your Love
   and The Tide Is High rank 29th and 52nd, and no single weight fixes that: on
   sound alone they are 27th and 50th. Two pairs are too few to tune weights.
-- **Stefan's own mix as a test** (`Pop3.als`, 2022, 14 transitions, each ranked in
-  both directions among 87 files). 10 of 28 ranks are in the top 10 and the
-  median is 18.5; guessing would give about 3 and 44. Sound and tempo help most.
-  Key alone does worse than guessing (median 56), so its 25% weight is in doubt.
-  This is one mix: not enough to set weights on.
+- **Baseline to beat:** 8 of 26 ranks in the top 10, median 24.5 (13 pairs in the
+  Pop folder, each ranked in both directions among 87 files, default weights).
+  Guessing would give about 3 and 44.
+- **Stefan's own mix as a test** (`Pop3.als`, 2022). 12 of the 13 pairs are its
+  transitions; Stefan rejected the last two, from Escape onwards. Sound and tempo
+  help most. Key alone does worse than guessing (median 51), but leaving it out
+  does not help either. One mix is not enough to set weights on.
+- **Model comparison** on the 13 pairs, normal scoring: style model 8 of 26 in the
+  top 10 and median 24, relationship model 8 and 24.5. The variants for the same
+  track, artist, label or release got 5 to 9 and 20.5 to 35. No difference is
+  larger than chance with this few pairs. All have ONNX files in Essentia's
+  download folder, although its web page does not list them.
 - **How that mix is built:** songs overlap for 4 to 30 bars (median 13), no clip is
   transposed, and the project tempo moves between 78 and 115 BPM.
 - **Stems and other versions of a song crowd the results.** That folder has
@@ -103,4 +114,6 @@ tools/reference/.venv/bin/python tools/reference/features.py    # tempo, key
 
 ## Known good pairs
 
-In `testdata/pairs.txt`, confirmed by Stefan. Add new ones there.
+In `testdata/pairs.txt`, confirmed by Stefan. Add new ones there, by file name.
+`analyze -pairs` skips pairs whose files are not in the folder. Two pairs are
+listed twice because `testdata/tracks` and the Pop folder name files differently.

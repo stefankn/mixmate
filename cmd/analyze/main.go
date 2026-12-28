@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"sort"
 	"strings"
 	"text/tabwriter"
 
@@ -150,6 +151,8 @@ func printPairs(out *tabwriter.Writer, path string, tracks []store.Track, items 
 	}
 	defer f.Close()
 	fmt.Fprintln(out, "\nKNOWN PAIR\tRANK\tSCORE\tSOUND\tKEY\tTEMPO\tENERGY\tHOW")
+	var ranks []int
+	absent := 0
 	lines := bufio.NewScanner(f)
 	for lines.Scan() {
 		left, right, ok := strings.Cut(lines.Text(), "|")
@@ -159,17 +162,31 @@ func printPairs(out *tabwriter.Writer, path string, tracks []store.Track, items 
 		a, okA := index[strings.TrimSpace(left)]
 		b, okB := index[strings.TrimSpace(right)]
 		if !okA || !okB {
-			fmt.Fprintf(out, "not in this folder: %s\n", lines.Text())
+			absent++
 			continue
 		}
 		for _, p := range [][2]int{{a, b}, {b, a}} {
 			ranked := match.Rank(items, p[0], w)
 			for n, m := range ranked {
 				if m.Index == p[1] {
+					ranks = append(ranks, n+1)
 					fmt.Fprintf(out, "%s > %s\t%d of %d\t%s\n", tracks[p[0]].Title, tracks[p[1]].Title, n+1, len(ranked), details(m))
 				}
 			}
 		}
 	}
-	return lines.Err()
+	if err := lines.Err(); err != nil {
+		return err
+	}
+	if len(ranks) > 0 {
+		sort.Ints(ranks)
+		inTop := sort.SearchInts(ranks, 11)
+		// Every pair counts twice, so there are two middle values.
+		median := float64(ranks[len(ranks)/2-1]+ranks[len(ranks)/2]) / 2
+		fmt.Fprintf(out, "\n%d of %d ranks in the top 10, median %.1f\n", inTop, len(ranks), median)
+	}
+	if absent > 0 {
+		fmt.Fprintf(out, "%d pairs have a track that is not in this folder\n", absent)
+	}
+	return nil
 }
