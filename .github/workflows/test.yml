@@ -1,5 +1,11 @@
 name: test
-on: [push, pull_request, workflow_dispatch]
+on:
+  # Documentation can't break the tests. A push that also changes code does run.
+  push:
+    paths-ignore: ["**.md"]
+  pull_request:
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
