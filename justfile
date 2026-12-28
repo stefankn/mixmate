@@ -45,6 +45,11 @@ css:
 icons:
     go run ./tools/icons
 
+# rebuild the app icons after changing frontend/logo.svg
+[group('code')]
+logo:
+    go run ./tools/logo
+
 # print the top 10 matches for each track in a folder
 [group('matching')]
 analyze folder=tracks:

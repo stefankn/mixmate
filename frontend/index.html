@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mixmate</title>
+<link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="flex h-full cursor-default flex-col text-sm select-none">
 <main id="welcome" class="m-auto max-w-xl p-8 text-center" hidden>
+  <img src="logo.svg" alt="Mixmate" class="mx-auto mb-6 size-20">
   <h1 class="text-3xl font-bold text-balance" data-text="welcomeTitle"></h1>
   <p class="mt-4 mb-7 text-base text-pretty text-base-content/70" data-text="welcomeText"></p>
   <button class="btn btn-primary btn-lg" data-icon="folder-open" data-do="ChooseFolder" data-text="chooseFolder"></button>
@@ -16,6 +18,7 @@
 
 <div id="library" class="flex min-h-0 flex-1 flex-col" hidden>
   <header class="flex items-center gap-2 px-5 py-4">
+    <img src="logo.svg" alt="Mixmate" class="mr-1 size-11 shrink-0">
     <div class="min-w-0 flex-1">
       <h1 id="name" class="truncate text-xl font-bold"></h1>
       <p class="flex gap-3 text-base-content/70">

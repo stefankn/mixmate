@@ -32,6 +32,7 @@ just run                # build the app and open it; just build only builds
 just test               # vet and all tests
 just css                # rebuild frontend/style.css
 just icons              # rebuild frontend/icons.js after adding an icon
+just logo               # rebuild the app icons after changing frontend/logo.svg
 just analyze <folder>   # print the top 10 per track; default testdata/tracks
 just pairs <folder>     # ranks of known pairs
 just listen <folder>    # blind listening test in .mixmate/
@@ -69,6 +70,9 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   generated `frontend/icons.js` is committed. Buttons keep their text, except in
   match rows in a small window. `frontend/lucide-license.txt` must ship with the
   app; credit Lucide in the About screen of step 4 too.
+- **The logo is `frontend/logo.svg`**: a waveform in the shape of an M, in which
+  one track blends into the next. `tools/logo` makes `build/appicon.png` (Mac, with
+  a margin) and `build/windows/icon.ico` from it; do not edit those.
 - **The header shows the full folder path**, at Stefan's request. It is the one
   exception to the plan's rule of showing no file paths.
 - **English is the default language, Dutch the other**, chosen by Stefan. All text

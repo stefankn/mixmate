@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Mixmate</title>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0588f"/>
+      <stop offset="1" stop-color="#8e1450"/>
+    </linearGradient>
+  </defs>
+  <!-- tools/logo needs both rx and ry. -->
+  <rect width="512" height="512" rx="114" ry="114" fill="url(#background)"/>
+  <!-- A waveform in the shape of an M, in which one track blends into the next. -->
+  <rect x="84" y="110" width="56" height="292" rx="28" ry="28" fill="#ffffff"/>
+  <rect x="156" y="146" width="56" height="156" rx="28" ry="28" fill="#ffffff"/>
+  <rect x="228" y="214" width="56" height="138" rx="28" ry="28" fill="#ffd9e6"/>
+  <rect x="300" y="146" width="56" height="156" rx="28" ry="28" fill="#ffb3cd"/>
+  <rect x="372" y="110" width="56" height="292" rx="28" ry="28" fill="#ffb3cd"/>
+</svg>
