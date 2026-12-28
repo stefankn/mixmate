@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -237,5 +238,78 @@ func TestLanguage(t *testing.T) {
 	a.close()
 	if got := newApp(t, database, measure).State().Language; got != "nl" {
 		t.Errorf("language after a restart is %q", got)
+	}
+}
+
+func TestCorrect(t *testing.T) {
+	database := filepath.Join(t.TempDir(), "library.db")
+	a := newApp(t, database, measure)
+	music := musicFolder(t, "a.mp3", "b.mp3")
+	choose(a, music)
+	waitFor(t, a, "result", idle)
+	first, second := filepath.Join(music, "a.mp3"), filepath.Join(music, "b.mp3")
+
+	for _, bad := range []struct {
+		path  string
+		tempo float64
+		key   string
+	}{{first, 5, ""}, {first, 500, ""}, {first, 0, "H major"}, {filepath.Join(music, "gone.mp3"), 90, ""}} {
+		if err := a.Correct(bad.path, bad.tempo, bad.key); err == nil {
+			t.Errorf("accepted %+v", bad)
+		}
+	}
+	if err := a.Correct(second, 90, "F# minor"); err != nil {
+		t.Fatal(err)
+	}
+	check := func(a *App) {
+		t.Helper()
+		m := a.Matches(first).Matches[0]
+		r := m.Track
+		if m.To != 90 || r.Tempo != 90 || r.Key != "F# minor" || r.Camelot != "11A" || !r.KeySure || !r.TempoCorrected ||
+			!r.KeyCorrected || r.MeasuredTempo != 120 || r.MeasuredKey != "C major" || r.MeasuredKeySure {
+			t.Errorf("got %+v", m)
+		}
+	}
+	check(a)
+
+	// A changed file is analysed again, and keeps its correction.
+	if err := os.WriteFile(second, []byte("changed"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a.Scan()
+	if s := waitFor(t, a, "result", idle); s.Done != 1 {
+		t.Errorf("analysed %d files", s.Done)
+	}
+	check(a)
+	a.close()
+	b := newApp(t, database, measure)
+	waitFor(t, b, "result after reopening", idle)
+	check(b)
+
+	if err := b.Correct(second, 0, ""); err != nil {
+		t.Fatal(err)
+	}
+	if r := b.Matches(second).Track; r.Tempo != 120 || r.Key != "C major" || r.KeySure || r.TempoCorrected || r.KeyCorrected {
+		t.Errorf("after undoing: %+v", r)
+	}
+}
+
+// The page lists the keys itself, in the order of the Camelot wheel.
+func TestKeysInPage(t *testing.T) {
+	page, err := frontend.ReadFile("frontend/matches.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, list, _ := strings.Cut(string(page), "const wheel = [")
+	list, _, _ = strings.Cut(list, "]")
+	names := strings.Split(list, ",")
+	if len(names) != 24 {
+		t.Fatalf("got %d keys", len(names))
+	}
+	for i, n := range names {
+		k, err := features.ParseKey(strings.Trim(n, "\" \n"))
+		if want := fmt.Sprintf("%d%c", i/2+1, "AB"[i%2]); err != nil || k.Camelot() != want {
+			t.Errorf("%s is %s, want %s (%v)", n, k.Camelot(), want, err)
+		}
 	}
 }

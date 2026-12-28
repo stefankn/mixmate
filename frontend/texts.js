@@ -39,6 +39,20 @@ const texts = {
     play: "Afspelen",
     pause: "Pauze",
     showFile: "Toon bestand",
+
+    correct: "Corrigeer",
+    correctTitle: "Klopt het tempo of de toonsoort niet? Pas het hier aan",
+    corrected: "gecorrigeerd",
+    correctedTitle: "Door jou gecorrigeerd",
+    tempoBpm: "Tempo (BPM)",
+    half: "Helft",
+    double: "Dubbel",
+    save: "Bewaar",
+    useMeasured: "Gebruik gemeten waarden",
+    measuredAs: key => "Gemeten: " + key,
+    tempoRange: "Vul een tempo in van 30 tot 300 BPM.",
+    "correction-save": "Mixmate kan je correctie niet opslaan. Probeer het opnieuw.",
+
     sound: "Klank",
     tempo: "Tempo",
     hideTempoChanges: "Verberg tempowissels",
@@ -127,6 +141,20 @@ const texts = {
     play: "Play",
     pause: "Pause",
     showFile: "Show file",
+
+    correct: "Correct",
+    correctTitle: "Is the tempo or key wrong? Change it here",
+    corrected: "corrected",
+    correctedTitle: "Corrected by you",
+    tempoBpm: "Tempo (BPM)",
+    half: "Half",
+    double: "Double",
+    save: "Save",
+    useMeasured: "Use measured values",
+    measuredAs: key => "Measured: " + key,
+    tempoRange: "Enter a tempo from 30 to 300 BPM.",
+    "correction-save": "Mixmate can't save your correction. Please try again.",
+
     sound: "Sound",
     tempo: "Tempo",
     hideTempoChanges: "Hide tempo changes",
@@ -189,8 +217,8 @@ function text(name, ...values) {
 }
 
 // number writes a number as the language does: 104,0 in Dutch, 104.0 in English.
-function number(n, decimals = 0) {
-  return n.toLocaleString(language || "en", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+function number(n, decimals = 0, most = decimals) {
+  return n.toLocaleString(language || "en", { minimumFractionDigits: decimals, maximumFractionDigits: most });
 }
 
 const count = (n, one, many) => number(n) + " " + (n === 1 ? one : many);

@@ -100,7 +100,7 @@ $("sides").addEventListener("click", e => {
 $("seek").addEventListener("input", () => { sideNow().audio.currentTime = Number($("seek").value); });
 
 document.addEventListener("keydown", e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || !player.sides.length || e.target.matches("input[type=search]")) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || !player.sides.length || e.target.matches("select, input:not([type=range], [type=checkbox])")) return;
   if (e.code === "Space" && !e.target.closest("button, input[type=checkbox], summary")) togglePlay();
   else if (e.key === "s" && player.sides.length === 2) switchTo(1 - player.active);
   else return;

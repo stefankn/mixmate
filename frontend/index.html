@@ -62,11 +62,27 @@
     <button class="btn btn-sm" data-icon="arrow-left" id="back" data-text="back"></button>
     <div class="min-w-0 flex-1">
       <h1 id="chosen-title" class="truncate text-xl font-bold"></h1>
-      <p id="chosen-about" class="text-base-content/70"></p>
+      <div class="flex items-center gap-2">
+        <p id="chosen-about" class="truncate text-base-content/70"></p>
+        <button class="btn btn-ghost btn-xs shrink-0" data-icon="pencil" id="correct" data-title="correctTitle" aria-expanded="false" aria-controls="correction"><span class="max-md:hidden" data-text="correct"></span></button>
+      </div>
     </div>
     <button class="btn btn-sm" data-icon="play" id="chosen-play" data-text="play"></button>
     <button class="btn btn-sm" data-icon="folder-search" id="chosen-reveal" data-text="showFile"></button>
   </header>
+
+  <form id="correction" class="flex flex-wrap items-end gap-x-4 gap-y-3 border-t border-base-300 px-5 py-3" novalidate hidden>
+    <label><span data-text="tempoBpm"></span><input id="correct-tempo" class="input input-sm mt-1 block w-24 tabular-nums" inputmode="decimal" autocomplete="off"></label>
+    <div class="join">
+      <button type="button" class="btn btn-sm join-item" data-times="0.5" data-text="half"></button>
+      <button type="button" class="btn btn-sm join-item" data-times="2" data-text="double"></button>
+    </div>
+    <label><span data-text="key"></span><select id="correct-key" class="select select-sm mt-1 block w-52"></select></label>
+    <button class="btn btn-primary btn-sm" data-text="save"></button>
+    <button type="button" class="btn btn-sm" id="correct-cancel" data-text="cancel"></button>
+    <button type="button" class="btn btn-ghost btn-sm" id="correct-measured" data-icon="rotate-ccw" data-text="useMeasured"></button>
+    <p id="correct-error" role="alert" class="w-full" hidden></p>
+  </form>
 
   <section id="options" class="flex flex-wrap items-end gap-x-5 gap-y-3 border-y border-base-300 bg-base-200 px-5 py-3" data-label="optionsLabel">
     <label class="min-w-28 flex-1"><span data-text="sound"></span> <output class="text-base-content/70 tabular-nums"></output><input type="range" min="0" max="100" class="range range-primary range-xs mt-1 block w-full" data-weight="sound"></label>

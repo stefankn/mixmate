@@ -178,3 +178,22 @@ func TestAgainstEssentia(t *testing.T) {
 		})
 	}
 }
+
+func TestParseKey(t *testing.T) {
+	seen := map[string]bool{}
+	for tonic := range 12 {
+		for _, minor := range []bool{false, true} {
+			k := Key{tonic, minor}
+			if got, err := ParseKey(k.String()); err != nil || got != k {
+				t.Errorf("%s: got %v, %v", k, got, err)
+			}
+			seen[k.Camelot()] = true
+		}
+	}
+	if len(seen) != 24 {
+		t.Errorf("got %d Camelot codes", len(seen))
+	}
+	if _, err := ParseKey("H major"); err == nil {
+		t.Error("accepted H major")
+	}
+}

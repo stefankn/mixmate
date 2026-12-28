@@ -22,6 +22,18 @@ func (k Key) String() string {
 	return noteNames[k.Tonic] + " major"
 }
 
+// ParseKey reads a key as String writes it, such as "F# minor".
+func ParseKey(s string) (Key, error) {
+	for tonic := range noteNames {
+		for _, minor := range []bool{false, true} {
+			if k := (Key{tonic, minor}); k.String() == s {
+				return k, nil
+			}
+		}
+	}
+	return Key{}, fmt.Errorf("unknown key %q", s)
+}
+
 // Camelot returns the code DJs use, such as 8A for A minor.
 func (k Key) Camelot() string {
 	tonic, letter := k.Tonic, "B"

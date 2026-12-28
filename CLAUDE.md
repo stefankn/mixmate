@@ -17,8 +17,8 @@ and findings here; keep the plan in line with them.
   top 10. Ratings from the app are the next source for tuning.
 - Step 3, build the app: Stefan confirmed that the window, folder picker and
   analysis progress work. Search, sorting, matches with sliders and thumbs,
-  preview and "Show file" are written; Stefan has not checked them yet. Still to
-  do: tempo and key corrections, the map.
+  preview, "Show file", and tempo and key corrections are written; Stefan has not
+  confirmed the preview, "Show file" and corrections yet. Still to do: the map.
 
 ## Commands
 
@@ -89,6 +89,10 @@ tools/reference/.venv/bin/python tools/reference/features.py    # tempo, key
   30-second section. Each track keeps its own position when switching.
 - **Ratings have a direction:** the second track after the first. They are stored
   by track id and do not change the ranking yet.
+- **Corrections are stored apart from measurements**, by track id, so they survive
+  a new analysis and can be undone. They are applied in `shelved` in `matches.go`
+  and count as fully certain. Choosing the measured key by name confirms it, which
+  removes the question mark. They are also material for checking the key detection.
 - **Tempo never hides a match.** The plan had a hard limit of 8% stretch.
   Stefan often changes tempo at the transition, and both first known pairs need
   more: 17% and 26%. The tempo score now falls gradually, and 8% only separates

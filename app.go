@@ -28,17 +28,18 @@ type App struct {
 	stop    context.CancelFunc
 	stopped chan struct{} // closed when the analysis has ended
 
-	mu       sync.Mutex // guards the fields below
-	language string
-	folder   string
-	busy     bool
-	done     int
-	total    int
-	halted   bool
-	problem  Problem
-	tracks   map[string]store.Track
-	failures map[string]Failure
-	shelf    *shelf // built from tracks when needed
+	mu          sync.Mutex // guards the fields below
+	language    string
+	folder      string
+	busy        bool
+	done        int
+	total       int
+	halted      bool
+	problem     Problem
+	tracks      map[string]store.Track // as measured
+	corrections map[string]store.Correction
+	failures    map[string]Failure
+	shelf       *shelf // built from tracks when needed
 }
 
 // Problem is something the user should know. Code is the name of a text in
@@ -88,15 +89,17 @@ func (a *App) open(database string) {
 	a.store = s
 	folder, err := s.Setting("folder")
 	language, err2 := s.Setting("language")
-	if err := errors.Join(err, err2); err != nil {
+	corrections, err3 := s.Corrections()
+	if err := errors.Join(err, err2, err3); err != nil {
 		a.report("library-read", err)
 		return
 	}
+	a.mu.Lock()
+	a.corrections = corrections
 	if folderTitles[language] != "" {
-		a.mu.Lock()
 		a.language = language
-		a.mu.Unlock()
 	}
+	a.mu.Unlock()
 	if folder != "" {
 		a.start(folder)
 	}

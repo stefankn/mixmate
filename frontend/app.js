@@ -31,15 +31,17 @@ function setButton(button, name, text) {
 
 for (const e of document.querySelectorAll("[data-icon]")) e.prepend(icon(e.dataset.icon));
 
-// keyName translates "F# minor".
-const keyName = t => t.key.replace(/major|minor/, word => text(word));
+// translateKey translates "F# minor".
+const translateKey = key => key.replace(/major|minor/, word => text(word));
+const keyName = t => translateKey(t.key);
 
 function keyLabel(t) {
   // Codes get the Camelot wheel's colours, so neighbouring keys look alike.
   const code = element("span", t.camelot, "badge badge-sm mr-2 w-10 tabular-nums " +
     (t.keySure ? "border-transparent bg-[hsl(var(--hue)_65%_82%)] text-black" : "badge-outline border-base-content/30"));
   code.style.setProperty("--hue", (parseInt(t.camelot, 10) - 1) * 30);
-  if (!t.keySure) code.title = text("keyUnsure");
+  if (t.keyCorrected) code.title = text("correctedTitle");
+  else if (!t.keySure) code.title = text("keyUnsure");
   return [code, keyName(t) + (t.keySure ? "" : "?")];
 }
 

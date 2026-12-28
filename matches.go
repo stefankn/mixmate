@@ -26,6 +26,13 @@ type Row struct {
 	KeySure   bool    `json:"keySure"`
 	Energy    float64 `json:"energy"`    // 0 to 1 within this library
 	Highlight float64 `json:"highlight"` // seconds; where a preview starts
+
+	// What Mixmate measured, which differs from the above after a correction.
+	MeasuredTempo   float64 `json:"measuredTempo"`
+	MeasuredKey     string  `json:"measuredKey"`
+	MeasuredKeySure bool    `json:"measuredKeySure"`
+	TempoCorrected  bool    `json:"tempoCorrected"`
+	KeyCorrected    bool    `json:"keyCorrected"`
 }
 
 // MatchRow is one suggestion. Scores run from 0 to 1. The tempo goes From one To
@@ -70,6 +77,8 @@ const (
 	sureKey = 0.2
 	// mostMatches keeps the list readable in a large library.
 	mostMatches = 100
+	// The tempos that a correction may have, in BPM.
+	lowestTempo, highestTempo = 30, 300
 )
 
 var errNotInLibrary = errors.New("this track is not in the library")
@@ -103,11 +112,20 @@ func (a *App) shelved() *shelf {
 	for i, t := range tracks {
 		artist, title := library.Names(t)
 		s.index[t.Path] = i
-		s.items = append(s.items, match.Item{Summary: t.Whole.Summary, Embedding: t.Whole.Embedding, Song: songs[i]})
+		used, c := t.Whole.Summary, a.corrections[t.Path]
+		if c.Tempo != 0 {
+			used.Tempo, used.TempoConfidence = c.Tempo, 1
+		}
+		if c.Key != nil {
+			used.Key, used.KeyConfidence = *c.Key, 1
+		}
+		s.items = append(s.items, match.Item{Summary: used, Embedding: t.Whole.Embedding, Song: songs[i]})
 		s.rows = append(s.rows, Row{
 			Path: t.Path, Artist: artist, Title: title, Duration: t.Duration,
-			Tempo: t.Whole.Tempo, Key: t.Whole.Key.String(), Camelot: t.Whole.Key.Camelot(),
-			KeySure: t.Whole.KeyConfidence >= sureKey, Energy: energy[i], Highlight: highlight(t),
+			Tempo: used.Tempo, Key: used.Key.String(), Camelot: used.Key.Camelot(),
+			KeySure: used.KeyConfidence >= sureKey, Energy: energy[i], Highlight: highlight(t),
+			MeasuredTempo: t.Whole.Tempo, MeasuredKey: t.Whole.Key.String(), MeasuredKeySure: t.Whole.KeyConfidence >= sureKey,
+			TempoCorrected: c.Tempo != 0, KeyCorrected: c.Key != nil,
 		})
 	}
 	a.shelf = s
@@ -205,6 +223,34 @@ func (a *App) Rate(first, second string, value int) error {
 		return errors.New("a rating must be -1, 0 or 1")
 	}
 	return a.store.Rate(first, second, value)
+}
+
+// Correct replaces the measured tempo and key of a track. A tempo of 0 or an
+// empty key goes back to the measured value.
+func (a *App) Correct(path string, tempo float64, key string) error {
+	if _, ok := a.current().index[path]; !ok {
+		return errNotInLibrary
+	}
+	if tempo != 0 && !(tempo >= lowestTempo && tempo <= highestTempo) {
+		return errors.New("the tempo is out of range")
+	}
+	c := store.Correction{Tempo: tempo}
+	if key != "" {
+		k, err := features.ParseKey(key)
+		if err != nil {
+			return err
+		}
+		c.Key = &k
+	}
+	if err := a.store.Correct(path, c); err != nil {
+		return err
+	}
+	a.mu.Lock()
+	a.corrections[path] = c
+	a.shelf = nil
+	a.mu.Unlock()
+	a.emit()
+	return nil
 }
 
 // Reveal shows a track in Finder or Explorer.

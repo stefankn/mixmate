@@ -64,6 +64,12 @@ CREATE TABLE ratings ( -- would the second track work after the first?
 	value  INTEGER NOT NULL, -- 1 is thumbs up, -1 is thumbs down
 	rated  INTEGER NOT NULL, -- Unix seconds
 	PRIMARY KEY (first, second)
+);`, `
+CREATE TABLE corrections ( -- made by the user; NULL where the measurement is used
+	track     INTEGER PRIMARY KEY REFERENCES tracks(id) ON DELETE CASCADE,
+	tempo     REAL,
+	key_tonic INTEGER,
+	key_minor INTEGER
 );`,
 }
 
@@ -328,6 +334,66 @@ func (s *Store) Ratings(first string) (map[string]int, error) {
 			return nil, err
 		}
 		out[path] = value
+	}
+	return out, rows.Err()
+}
+
+// Correction replaces measured values. A Tempo of 0 and a nil Key leave the
+// measurement as it is.
+type Correction struct {
+	Tempo float64
+	Key   *features.Key
+}
+
+// Correct saves the correction of the track at path, in place of an earlier one.
+// It is kept when the track is analysed again.
+func (s *Store) Correct(path string, c Correction) error {
+	if c.Tempo == 0 && c.Key == nil {
+		_, err := s.db.Exec("DELETE FROM corrections WHERE track = (SELECT id FROM tracks WHERE path = ?)", path)
+		return err
+	}
+	var tempo, tonic, minor any
+	if c.Tempo != 0 {
+		tempo = c.Tempo
+	}
+	if c.Key != nil {
+		tonic, minor = c.Key.Tonic, c.Key.Minor
+	}
+	result, err := s.db.Exec(`
+		INSERT INTO corrections (track, tempo, key_tonic, key_minor)
+		SELECT id, ?, ?, ? FROM tracks WHERE path = ?
+		ON CONFLICT (track) DO UPDATE SET tempo = excluded.tempo,
+			key_tonic = excluded.key_tonic, key_minor = excluded.key_minor`, tempo, tonic, minor, path)
+	if err != nil {
+		return err
+	}
+	if n, err := result.RowsAffected(); err != nil || n == 0 {
+		return errors.Join(err, errors.New("unknown track"))
+	}
+	return nil
+}
+
+// Corrections returns all corrections, by path.
+func (s *Store) Corrections() (map[string]Correction, error) {
+	rows, err := s.db.Query("SELECT path, tempo, key_tonic, key_minor FROM corrections JOIN tracks ON tracks.id = track")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]Correction{}
+	for rows.Next() {
+		var path string
+		var tempo sql.NullFloat64
+		var tonic sql.NullInt64
+		var minor sql.NullBool
+		if err := rows.Scan(&path, &tempo, &tonic, &minor); err != nil {
+			return nil, err
+		}
+		c := Correction{Tempo: tempo.Float64}
+		if tonic.Valid {
+			c.Key = &features.Key{Tonic: int(tonic.Int64), Minor: minor.Bool}
+		}
+		out[path] = c
 	}
 	return out, rows.Err()
 }

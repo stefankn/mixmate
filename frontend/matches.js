@@ -9,6 +9,7 @@ const matchesOpen = () => trail.length > 0;
 async function openMatches(path) {
   if (path === trail[trail.length - 1]) return; // the second half of a double-click
   trail.push(path);
+  showCorrection(false);
   options = options || await app().Options();
   drawOptions();
   await loadMatches(true);
@@ -16,6 +17,7 @@ async function openMatches(path) {
 
 async function goBack() {
   trail.pop();
+  showCorrection(false);
   if (matchesOpen()) return loadMatches(true);
   chosen = null;
   $("matches").hidden = true;
@@ -31,7 +33,8 @@ async function loadMatches(fromTop) {
   $("library").hidden = true;
   $("matches").hidden = false;
   $("chosen-title").textContent = fullName(chosen);
-  $("chosen-about").replaceChildren(tempo(chosen) + " BPM · ", ...keyLabel(chosen));
+  $("chosen-about").replaceChildren(tempo(chosen) + " BPM · ", ...keyLabel(chosen),
+    chosen.tempoCorrected || chosen.keyCorrected ? " · " + text("corrected") : "");
   $("list").replaceChildren(...result.matches.map(matchRow));
   $("no-matches").hidden = result.matches.length > 0;
   $("no-matches").textContent = text(options.blendOnly ? "noneInTempo" : "noneAtAll");
@@ -148,6 +151,68 @@ $("help").addEventListener("toggle", () => {
   if (!options || options.hideHelp === !$("help").open) return; // not changed by the user
   options.hideHelp = !$("help").open;
   app().SetOptions(options);
+});
+
+// The 24 keys as Go writes them, in the order of the Camelot wheel.
+const wheel = ["Ab minor", "B major", "Eb minor", "F# major", "Bb minor", "C# major", "F minor", "Ab major",
+  "C minor", "Eb major", "G minor", "Bb major", "D minor", "F major", "A minor", "C major",
+  "E minor", "G major", "B minor", "D major", "F# minor", "A major", "C# minor", "E major"];
+
+const tempoField = n => n ? number(n, 1, 2) : "";
+
+function fillCorrection(tempo, key) {
+  $("correct-tempo").value = tempoField(tempo);
+  const option = (value, label) => {
+    const o = element("option", label);
+    o.value = value;
+    return o;
+  };
+  $("correct-key").replaceChildren(
+    option("", text("measuredAs", translateKey(chosen.measuredKey) + (chosen.measuredKeySure ? "" : "?"))),
+    ...wheel.map((k, i) => option(k, Math.floor(i / 2) + 1 + "AB"[i % 2] + " · " + translateKey(k))));
+  $("correct-key").value = key;
+  correctionError("");
+}
+
+function correctionError(message) {
+  $("correct-error").textContent = message;
+  $("correct-error").hidden = !message;
+}
+
+function showCorrection(open) {
+  $("correction").hidden = !open;
+  $("correct").setAttribute("aria-expanded", open);
+  if (!open) return;
+  fillCorrection(chosen.tempo, chosen.keyCorrected ? chosen.key : "");
+  $("correct-tempo").select();
+}
+
+// typedTempo reads 87.9 and 87,9; NaN if it is not a number.
+const typedTempo = () => Number($("correct-tempo").value.trim().replace(",", "."));
+
+$("correct").addEventListener("click", () => showCorrection($("correction").hidden));
+$("correct-cancel").addEventListener("click", () => showCorrection(false));
+$("correct-measured").addEventListener("click", () => fillCorrection(chosen.measuredTempo, ""));
+$("correction").addEventListener("click", e => {
+  const times = Number(e.target.closest("[data-times]")?.dataset.times);
+  if (times && typedTempo()) $("correct-tempo").value = tempoField(typedTempo() * times);
+});
+$("correction").addEventListener("keydown", e => {
+  if (e.key === "Escape") showCorrection(false);
+});
+$("correction").addEventListener("submit", async e => {
+  e.preventDefault();
+  // The measured tempo has more decimals than the field, so compare as text.
+  const measured = $("correct-tempo").value.trim() === tempoField(chosen.measuredTempo);
+  const value = measured ? 0 : typedTempo();
+  if (value !== 0 && !(value >= 30 && value <= 300)) return correctionError(text("tempoRange"));
+  try {
+    await app().Correct(chosen.path, value, $("correct-key").value);
+  } catch {
+    return correctionError(text("correction-save"));
+  }
+  showCorrection(false);
+  await loadMatches(false);
 });
 
 $("back").addEventListener("click", goBack);
