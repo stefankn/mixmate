@@ -100,6 +100,16 @@ pairs folder=tracks:
 listen folder count="20":
     go run ./cmd/analyze -listen {{ quote(count) }} -pairs testdata/pairs.txt {{ quote(folder) }}
 
+# plan a mix of whole songs, e.g. just plan <folder> 60
+[group('matching')]
+plan folder=tracks minutes="60":
+    go run ./cmd/analyze -plan {{ quote(minutes) }} {{ quote(folder) }}
+
+# plan a megamix with a part of each song, e.g. just megamix <folder> 60 90
+[group('matching')]
+megamix folder=tracks minutes="60" seconds="90":
+    go run ./cmd/analyze -plan {{ quote(minutes) }} -megamix -part {{ quote(seconds) }} {{ quote(folder) }}
+
 # install Essentia for the reference values (needs uv)
 [group('reference')]
 reference-setup:

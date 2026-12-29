@@ -8,14 +8,11 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"regexp"
 
+	"github.com/stefankn/mixmate/internal/library"
 	"github.com/stefankn/mixmate/internal/match"
 	"github.com/stefankn/mixmate/internal/store"
 )
-
-// partial marks versions that are no use to judge on their own.
-var partial = regexp.MustCompile(`(?i)instrumental|a ?cappell?a|no lead`)
 
 type testPair struct {
 	Number     int    `json:"number"`
@@ -46,7 +43,7 @@ func writeListeningTest(dir, known string, count int, tracks []store.Track, item
 	var pairs []testPair
 	add := func(suggestion bool) {
 		for _, q := range rand.Perm(len(tracks)) {
-			if used[items[q].Song] || partial.MatchString(tracks[q].Title) {
+			if used[items[q].Song] || library.Partial(tracks[q]) {
 				continue
 			}
 			ranked := match.Rank(items, q, w)
@@ -58,7 +55,7 @@ func writeListeningTest(dir, known string, count int, tracks []store.Track, item
 				rank := from + n
 				c := ranked[rank].Index
 				song := items[c].Song
-				if used[song] || skip[[2]int{items[q].Song, song}] || partial.MatchString(tracks[c].Title) {
+				if used[song] || skip[[2]int{items[q].Song, song}] || library.Partial(tracks[c]) {
 					continue
 				}
 				used[items[q].Song], used[song] = true, true

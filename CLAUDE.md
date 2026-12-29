@@ -9,7 +9,7 @@ https://claude.ai/artifact/NMXt3wVdpuDSbHfY269PCb. Work through the steps in
 order and stop after each one so Stefan can check the result. Record decisions
 and findings here; keep the plan in line with them.
 
-## Status (28 December 2026)
+## Status (29 December 2026)
 
 - Step 1, prove the model in Go: done, on macOS and Windows.
 - Step 2, find good matches: done. Stefan agreed on 28 December 2026 that the
@@ -17,9 +17,11 @@ and findings here; keep the plan in line with them.
   top 10. Ratings from the app are the next source for tuning.
 - Step 3, build the app: done. Stefan confirmed on 28 December 2026 that the
   preview, "Show file", the corrections and the map work.
-- Step 4, package for friends: the packages are ready. Stefan tried both on
-  28 December 2026, made by GitHub, and they work: the notarised Mac app and the
-  Windows app. Still to do: the first `just release`.
+- Step 4, package for friends: done. Version 0.1.0 is on GitHub since 29 December
+  2026, and Stefan confirmed that it works on macOS and Windows.
+- Extra, requested by Stefan before step 5: plan a mix automatically. Part 1, the
+  planner and its commands, is ready for Stefan to judge. Part 2, the screen in the
+  app (generate, lock, replace, remove, reorder, preview), waits for that.
 
 ## Commands
 
@@ -38,6 +40,8 @@ just logo               # rebuild the app icons after changing frontend/logo.svg
 just analyze <folder>   # print the top 10 per track; default testdata/tracks
 just pairs <folder>     # ranks of known pairs
 just listen <folder>    # blind listening test in .mixmate/
+just plan <folder> 60   # plan a mix of 60 minutes
+just megamix <folder> 60 90  # the same with 90 seconds of each song
 just reference-setup    # Essentia, a developer tool only; needs Python 3.14
 just reference          # spectrograms, embeddings, tempo and key from Essentia
 ```
@@ -147,6 +151,16 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   `accompaniment` are ignored in a folder that also has `vocals`. Tracks with the
   same title, apart from brackets, and a shared artist word are one song: a song
   never matches itself, and only its best version is listed.
+- **A planned mix** (`internal/plan`) builds up until the end. Stefan decided on 29
+  December 2026 that only the last track may cool down, and only if it is an outro.
+  There are two kinds: a normal mix of whole songs and a megamix with a part of each.
+  "Drive" is half energy and half tempo, ranked within the library. The search (beam
+  search) weighs the match score against the distance to the wanted drive. Then
+  `reorder` moves single tracks; without it, calm leftovers end up last. An intro
+  at the start and an outro at the end are a preference: without one that fits, a
+  normal track is used. A thumbs down is never used, a song never repeats, and if
+  there are too few songs the mix is shorter. All weights are first guesses. It
+  chooses songs and their order, not which part to play.
 - **Judge by blind listening.** `analyze -listen` mixes suggestions from the top 3
   with random pairs. Do not reveal `.mixmate/listening-key.json` before Stefan has
   rated them.
@@ -220,6 +234,14 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   the songs counted as an intro, so it is 16. Few songs have a real outro: High,
   Angel Of Mine, Frozen and Escape. La Passion only fades out. Stefan agreed with
   a first list of six intros by loudness alone, but has not judged the labels.
+- **First plans on the Pop folder** (73 songs): an hour is 18 whole songs or 48 parts
+  of 90 seconds, with a mean score of 0.82, in about a second. That is no proof
+  of quality, because the planner aims for that score: the 11 transitions Stefan kept
+  in `Pop3.als` average 0.65. The energy in `Pop3.als` does not clearly rise, so that
+  mix cannot confirm the build-up.
+- **Tempo needs half of the drive.** With a quarter, energetic songs of 94 to 100 BPM
+  ended the mix after songs of 140 BPM. The cost: a song measured at double its tempo
+  lands too late. Stronger (150 BPM, or 75) is now the peak of the megamix.
 - **How that mix is built:** songs overlap for 4 to 30 bars (median 13), no clip is
   transposed, and the project tempo moves between 78 and 115 BPM. The incoming
   song mostly enters within its first 20%.

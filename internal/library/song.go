@@ -58,6 +58,12 @@ func Names(t store.Track) (artist, title string) {
 	return parts[0], parts[len(parts)-1]
 }
 
+var partial = regexp.MustCompile(`(?i)instrumental|a ?cappell?a|no lead`)
+
+// Partial reports whether the title says that a part of the song is missing, as
+// in an instrumental.
+func Partial(t store.Track) bool { return partial.MatchString(t.Title) }
+
 // Songs numbers the tracks so that versions of one song, such as a radio edit
 // and an instrumental, share a number. Numbers start at 1.
 func Songs(tracks []store.Track) []int {

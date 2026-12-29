@@ -3,6 +3,7 @@
 //
 //	go run ./cmd/analyze testdata/tracks
 //	go run ./cmd/analyze -pairs testdata/pairs.txt testdata/tracks
+//	go run ./cmd/analyze -plan 60 -megamix testdata/tracks
 package main
 
 import (
@@ -22,6 +23,7 @@ import (
 	"github.com/stefankn/mixmate/internal/features"
 	"github.com/stefankn/mixmate/internal/library"
 	"github.com/stefankn/mixmate/internal/match"
+	"github.com/stefankn/mixmate/internal/plan"
 	"github.com/stefankn/mixmate/internal/store"
 )
 
@@ -32,6 +34,10 @@ func main() {
 	top := flag.Int("top", 10, "matches to print per track")
 	pairs := flag.String("pairs", "", "file with known good pairs, to print their ranks")
 	listen := flag.Int("listen", 0, "make a blind listening test with this many pairs instead")
+	minutes := flag.Float64("plan", 0, "plan a mix of this many minutes instead")
+	megamix := flag.Bool("megamix", false, "plan a megamix, which plays only a part of each song")
+	part := flag.Float64("part", plan.MegamixPart, "seconds per song in a megamix")
+	overlap := flag.Float64("overlap", 0, "seconds that songs overlap in a plan; 0 uses the default")
 	w := match.DefaultWeights
 	flag.Float64Var(&w.Sound, "sound", w.Sound, "weight of sound")
 	flag.Float64Var(&w.Key, "key", w.Key, "weight of key")
@@ -41,12 +47,19 @@ func main() {
 	if flag.NArg() != 1 {
 		log.Fatal("usage: analyze [options] <music folder>")
 	}
-	if err := run(flag.Arg(0), *db, *assets, *pairs, *top, *listen, w); err != nil {
+	o := plan.Options{Length: *minutes * 60, Overlap: plan.MixOverlap, Weights: w}
+	if *megamix {
+		o.Part, o.Overlap = *part, plan.MegamixOverlap
+	}
+	if *overlap != 0 {
+		o.Overlap = *overlap
+	}
+	if err := run(flag.Arg(0), *db, *assets, *pairs, *top, *listen, w, o); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(folder, db, assets, pairs string, top, listen int, w match.Weights) error {
+func run(folder, db, assets, pairs string, top, listen int, w match.Weights, o plan.Options) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
@@ -106,6 +119,10 @@ func run(folder, db, assets, pairs string, top, listen int, w match.Weights) err
 	}
 	if listen > 0 {
 		return writeListeningTest(filepath.Dir(db), pairs, listen, tracks, items, w)
+	}
+
+	if o.Length != 0 {
+		return printPlan(s, tracks, items, o)
 	}
 
 	energy := features.Energy(summaries)
