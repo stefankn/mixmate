@@ -20,7 +20,8 @@ func example(path string) Track {
 	}
 	return Track{File: File{Path: path, Size: 10, Modified: 20}, Version: 1, Title: "T", Artist: "A", Duration: 45,
 		Whole: part(0, 45), Sections: []Section{part(0, 30), part(15, 45)},
-		Curve: features.Curve{Loudness: []float32{-20, -9}, Bass: []float32{-30, -12}, Beat: []float32{0.1, 0.5}}}
+		Curve:  features.Curve{Loudness: []float32{-20, -9}, Bass: []float32{-30, -12}, Beat: []float32{0.1, 0.5}},
+		Vocals: []float32{0.1, 0.9, 1}}
 }
 
 func TestSaveAndReopen(t *testing.T) {

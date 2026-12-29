@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/stefankn/mixmate/internal/embed"
 	"github.com/stefankn/mixmate/internal/features"
 	"github.com/stefankn/mixmate/internal/layout"
 	"github.com/stefankn/mixmate/internal/library"
@@ -70,7 +71,16 @@ type MatchRow struct {
 // no longer in the library.
 type MatchList struct {
 	Track   Row        `json:"track"`
+	Vocals  []Part     `json:"vocals"` // covers the track; empty if not analysed yet
 	Matches []MatchRow `json:"matches"`
+}
+
+// Part is features.VocalSpan for the interface. Level is 0 without vocals, 1 if
+// that is unsure and 2 with vocals.
+type Part struct {
+	Start float64 `json:"start"` // seconds
+	End   float64 `json:"end"`
+	Level int     `json:"level"`
 }
 
 // Options are the user's choices for matching.
@@ -169,13 +179,19 @@ func (a *App) current() *shelf {
 
 // Matches returns the best tracks to play after the one at path.
 func (a *App) Matches(path string) MatchList {
-	list := MatchList{Matches: []MatchRow{}}
+	list := MatchList{Vocals: []Part{}, Matches: []MatchRow{}}
 	s := a.current()
 	query, ok := s.index[path]
 	if !ok {
 		return list
 	}
 	list.Track = s.rows[query]
+	a.mu.Lock()
+	track := a.tracks[path]
+	a.mu.Unlock()
+	for _, v := range features.VocalSpans(track.Vocals, embed.PatchSeconds, track.Duration) {
+		list.Vocals = append(list.Vocals, Part{v.Start, v.End, int(v.Level)})
+	}
 	ratings, err := a.store.Ratings(path)
 	if err != nil {
 		a.report("ratings-read", err)

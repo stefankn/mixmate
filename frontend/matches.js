@@ -36,11 +36,34 @@ async function loadMatches(fromTop) {
     chosen.tempoCorrected || chosen.keyCorrected ? " · " + text("corrected") : "",
     ...["intro", "outro"].filter(edge => chosen[edge].seconds).map(edge => " · " + edgeAbout(chosen, edge)));
   $("chosen-about").title = $("chosen-about").textContent;
+  drawVocals(result.vocals);
   $("list").replaceChildren(...result.matches.map(m => matchRow(m)));
   $("no-matches").hidden = result.matches.length > 0;
   $("no-matches").textContent = text(options.blendOnly ? "noneInTempo" : "noneAtAll");
   if (fromTop) $("matches").querySelector(".scroll").scrollTop = 0;
   drawPlayer();
+}
+
+// The height shows the level too, so it does not depend on colour alone.
+const vocalLevels = [
+  ["vocalsNone", "h-0.5 bg-base-content/20"],
+  ["vocalsMaybe", "h-1/2 bg-base-content/35"],
+  ["vocalsYes", "h-full bg-base-content/60"],
+];
+
+// drawVocals shows which parts of the chosen track have vocals. A track that was
+// analysed by an older version has none yet.
+function drawVocals(parts) {
+  $("vocals").hidden = !parts.length;
+  const about = p => clock(p.start) + "–" + clock(p.end) + ": " + text(vocalLevels[p.level][0]);
+  $("vocals-bar").setAttribute("aria-label", parts.map(about).join(", "));
+  $("vocals-bar").replaceChildren(...parts.map(p => {
+    const holder = element("span", undefined, "flex h-full min-w-0 items-end"); // the full height is easier to point at
+    holder.style.width = (p.end - p.start) / chosen.duration * 100 + "%";
+    holder.title = about(p);
+    holder.append(element("span", undefined, "w-full rounded-xs " + vocalLevels[p.level][1]));
+    return holder;
+  }));
 }
 
 // rowButton shows only its icon in a small window; its title explains it.

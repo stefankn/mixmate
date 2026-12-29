@@ -91,42 +91,45 @@ func about() About {
 	return a
 }
 
-// check looks for the licences and runs the model on silence, without opening a
+// check looks for the licences and runs the models on silence, without opening a
 // window.
 func check() error {
 	if about().Licenses == "" {
 		return errors.New("the licences are missing")
 	}
-	loaded, err := loadModel()
+	loaded, voice, err := loadModels()
 	if err != nil {
 		return err
 	}
 	defer loaded.Close()
+	defer voice.Close()
 	patches, err := loaded.Patches(make([]float32, 3*16000))
 	if err != nil {
 		return err
 	}
-	fmt.Printf("the model works: %d patches\n", len(patches))
+	if _, err := voice.Vocals(patches); err != nil {
+		return err
+	}
+	fmt.Printf("the models work: %d patches\n", len(patches))
 	return nil
 }
 
-// loadAnalyzer opens the model, which takes a moment, so it only happens when
+// loadAnalyzer opens the models, which takes a moment, so it only happens when
 // there is something to analyse.
 func loadAnalyzer() (library.Analyzer, error) {
-	loaded, err := loadModel()
+	loaded, voice, err := loadModels()
 	if err != nil {
 		return nil, err
 	}
-	return library.WithModel(loaded), nil
+	return library.WithModel(loaded, voice), nil
 }
 
-func loadModel() (*model.Model, error) {
+func loadModels() (*model.Model, *model.Voice, error) {
 	assets, err := findAssets()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return model.Load(filepath.Join(assets, filepath.FromSlash(model.RuntimeFile())),
-		filepath.Join(assets, "models", model.ModelName+".onnx"))
+	return model.LoadBoth(assets)
 }
 
 func findAssets() (string, error) {

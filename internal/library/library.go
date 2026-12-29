@@ -22,7 +22,7 @@ import (
 
 // AnalysisVersion must go up whenever a change alters stored results, so that
 // old ones are calculated again.
-const AnalysisVersion = 2
+const AnalysisVersion = 3
 
 // Analyzer measures one file.
 type Analyzer func(store.File) (store.Track, error)
@@ -140,8 +140,8 @@ feed:
 	return context.Cause(ctx)
 }
 
-// WithModel returns the real Analyzer.
-func WithModel(model *embed.Model) Analyzer {
+// WithModel returns the real Analyzer, with the sound model and the vocal classifier.
+func WithModel(model *embed.Model, voice *embed.Voice) Analyzer {
 	return func(f store.File) (store.Track, error) {
 		t := store.Track{}
 		t.Title, t.Artist = names(f.Path)
@@ -153,6 +153,9 @@ func WithModel(model *embed.Model) Analyzer {
 
 		patches, err := model.Patches(audio.Resample(full, embed.SampleRate).Samples)
 		if err != nil {
+			return t, err
+		}
+		if t.Vocals, err = voice.Vocals(patches); err != nil {
 			return t, err
 		}
 		measured := features.Analyze(full)

@@ -1,4 +1,4 @@
-// Command fetch downloads the model and ONNX Runtime for this computer into
+// Command fetch downloads the models and ONNX Runtime for this computer into
 // assets/. Run it from the project root: go run ./tools/fetch
 package main
 
@@ -18,6 +18,13 @@ var model = download.Asset{
 	URL:    "https://essentia.upf.edu/models/feature-extractors/discogs-effnet/discogs-effnet-bsdynamic-1.onnx",
 	SHA256: "a280825b334797cf677939db8cd5762c0392aedd0ca6415dbc1cd083f045e43c",
 	Dest:   "assets/models/discogs-effnet-bsdynamic-1.onnx",
+}
+
+// voice recognises vocals in the output of model.
+var voice = download.Asset{
+	URL:    "https://essentia.upf.edu/models/classification-heads/voice_instrumental/voice_instrumental-discogs-effnet-1.onnx",
+	SHA256: "20155e4c439714b0c45c08644b73c8e12d9dccb173bd4ab9934bf1e5aee837ca",
+	Dest:   "assets/models/voice_instrumental-discogs-effnet-1.onnx",
 }
 
 var runtimes = map[string]download.Asset{
@@ -51,7 +58,7 @@ func main() {
 	if !ok {
 		log.Fatalf("no ONNX Runtime configured for %s", platform)
 	}
-	for _, a := range []download.Asset{model, ort} {
+	for _, a := range []download.Asset{model, voice, ort} {
 		if *missing && download.Present(a) {
 			continue
 		}

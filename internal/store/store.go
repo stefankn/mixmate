@@ -76,7 +76,9 @@ CREATE TABLE curves ( -- how a track develops; little-endian float32, evenly spa
 	loudness BLOB NOT NULL,
 	bass     BLOB NOT NULL,
 	beat     BLOB NOT NULL
-);`,
+);`, `
+ALTER TABLE curves ADD COLUMN vocals BLOB NOT NULL DEFAULT x''; -- raw scores of the vocal classifier, one per patch
+`,
 }
 
 // File identifies one version of a music file.
@@ -103,6 +105,7 @@ type Track struct {
 	Whole         Section
 	Sections      []Section
 	Curve         features.Curve
+	Vocals        []float32 // from 0 to 1 per patch of the model; see features.VocalSpans
 }
 
 // Store is safe for concurrent use.
@@ -207,8 +210,8 @@ func (s *Store) Save(t Track, model string) error {
 		if t.Error != "" {
 			return nil
 		}
-		_, err = tx.Exec("INSERT INTO curves (track, loudness, bass, beat) VALUES (?, ?, ?, ?)",
-			id, encode(t.Curve.Loudness), encode(t.Curve.Bass), encode(t.Curve.Beat))
+		_, err = tx.Exec("INSERT INTO curves (track, loudness, bass, beat, vocals) VALUES (?, ?, ?, ?, ?)",
+			id, encode(t.Curve.Loudness), encode(t.Curve.Bass), encode(t.Curve.Beat), encode(t.Vocals))
 		if err != nil {
 			return err
 		}
@@ -295,18 +298,20 @@ func (s *Store) Tracks(model string) ([]Track, error) {
 		return nil, err
 	}
 
-	curves, err := s.db.Query("SELECT track, loudness, bass, beat FROM curves")
+	curves, err := s.db.Query("SELECT track, loudness, bass, beat, vocals FROM curves")
 	if err != nil {
 		return nil, err
 	}
 	defer curves.Close()
 	for curves.Next() {
 		var track int64
-		var loudness, bass, beat []byte
-		if err := curves.Scan(&track, &loudness, &bass, &beat); err != nil {
+		var loudness, bass, beat, vocals []byte
+		if err := curves.Scan(&track, &loudness, &bass, &beat, &vocals); err != nil {
 			return nil, err
 		}
-		out[index[track]].Curve = features.Curve{Loudness: decode(loudness), Bass: decode(bass), Beat: decode(beat)}
+		t := &out[index[track]]
+		t.Curve = features.Curve{Loudness: decode(loudness), Bass: decode(bass), Beat: decode(beat)}
+		t.Vocals = decode(vocals)
 	}
 	return out, curves.Err()
 }

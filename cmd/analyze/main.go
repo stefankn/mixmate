@@ -4,6 +4,7 @@
 //	go run ./cmd/analyze testdata/tracks
 //	go run ./cmd/analyze -pairs testdata/pairs.txt testdata/tracks
 //	go run ./cmd/analyze -plan 60 -megamix testdata/tracks
+//	go run ./cmd/analyze -vocals testdata/tracks
 package main
 
 import (
@@ -38,6 +39,7 @@ func main() {
 	megamix := flag.Bool("megamix", false, "plan a megamix, which plays only a part of each song")
 	part := flag.Float64("part", plan.MegamixPart, "seconds per song in a megamix")
 	overlap := flag.Float64("overlap", 0, "seconds that songs overlap in a plan; 0 uses the default")
+	vocals := flag.Bool("vocals", false, "print where each track has vocals instead")
 	w := match.DefaultWeights
 	flag.Float64Var(&w.Sound, "sound", w.Sound, "weight of sound")
 	flag.Float64Var(&w.Key, "key", w.Key, "weight of key")
@@ -54,12 +56,12 @@ func main() {
 	if *overlap != 0 {
 		o.Overlap = *overlap
 	}
-	if err := run(flag.Arg(0), *db, *assets, *pairs, *top, *listen, w, o); err != nil {
+	if err := run(flag.Arg(0), *db, *assets, *pairs, *top, *listen, *vocals, w, o); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(folder, db, assets, pairs string, top, listen int, w match.Weights, o plan.Options) error {
+func run(folder, db, assets, pairs string, top, listen int, vocals bool, w match.Weights, o plan.Options) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
@@ -72,16 +74,13 @@ func run(folder, db, assets, pairs string, top, listen int, w match.Weights, o p
 		return err
 	}
 	defer s.Close()
-	runtimeFile, err := filepath.Abs(filepath.Join(assets, embed.RuntimeFile()))
-	if err != nil {
-		return err
-	}
-	model, err := embed.Load(runtimeFile, filepath.Join(assets, "models", embed.ModelName+".onnx"))
+	model, voice, err := embed.LoadBoth(assets)
 	if err != nil {
 		return fmt.Errorf("%w (run: go run ./tools/fetch)", err)
 	}
 	defer model.Close()
-	err = library.Update(ctx, s, files, library.WithModel(model), func(t store.Track, done, total int, err error) {
+	defer voice.Close()
+	err = library.Update(ctx, s, files, library.WithModel(model, voice), func(t store.Track, done, total int, err error) {
 		status := "analysed"
 		if err != nil {
 			status = "skipped (" + err.Error() + ")"
@@ -114,6 +113,9 @@ func run(folder, db, assets, pairs string, top, listen int, w match.Weights, o p
 		}
 	}
 
+	if vocals {
+		return printVocals(folder, tracks, listener{model, voice})
+	}
 	for i, song := range library.Songs(tracks) {
 		items[i].Song = song
 	}

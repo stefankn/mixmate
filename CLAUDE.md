@@ -21,6 +21,9 @@ and findings here; keep the plan in line with them.
   2026, and Stefan confirmed that it works on macOS and Windows.
 - Extra, requested by Stefan before step 5: plan a mix automatically. The planner, its
   commands and the screen in the app are built. Stefan still has to try the screen.
+- Extra, requested by Stefan on 29 December 2026: show where a track has vocals. Built,
+  above the matches of a track. Stefan still has to try it. Matching and planning do not
+  use it yet.
 
 ## Commands
 
@@ -28,7 +31,7 @@ The commands are in the `justfile`; `just` lists them. The Wails version is pinn
 there and in `go.mod`; keep them the same.
 
 ```
-just setup              # download the model and ONNX Runtime
+just setup              # download the models and ONNX Runtime
 just run                # build the app and open it; just build only builds
 just package            # zip the app for this computer in dist/
 just release 0.1.0      # tag and push; GitHub then makes a draft release
@@ -41,6 +44,7 @@ just pairs <folder>     # ranks of known pairs
 just listen <folder>    # blind listening test in .mixmate/
 just plan <folder> 60   # plan a mix of 60 minutes
 just megamix <folder> 60 90  # the same with 90 seconds of each song
+just vocals <folder>    # where each track has vocals, checked against stems
 just reference-setup    # Essentia, a developer tool only; needs Python 3.14
 just reference          # spectrograms, embeddings, tempo and key from Essentia
 ```
@@ -98,7 +102,7 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
 - **The Mac app is signed and notarised** with the secrets `MACOS_SIGN_P12`,
   `MACOS_SIGN_PASSWORD`, `MACOS_NOTARY_KEY`, `MACOS_NOTARY_KEY_ID` and
   `MACOS_NOTARY_ISSUER_ID`, the same as in `stefankn/runway`. Windows is not signed.
-- **The Windows app is one file.** The build tag `packaged` embeds the model, ONNX
+- **The Windows app is one file.** The build tag `packaged` embeds the models, ONNX
   Runtime and four Visual C++ libraries that not every PC has. `packed.go` writes them
   to the local app data. On the Mac they are in the app's `Resources`.
 - **`Mixmate -check`** looks for the licences and runs the model without a window. `tools/package` uses it on every
@@ -141,6 +145,13 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   new analysis. An intro is at least 16 seconds, 6 dB quieter on average. An outro
   must lose its beat or bass: a fade-out does not count. They describe the build-up,
   not the mood.
+- **Vocals** come from Essentia's `voice_instrumental-discogs-effnet-1`, which runs on the
+  raw patches of the style model and takes under a millisecond per track. The raw scores
+  are stored, about one per second; `VocalSpans` in `internal/features` turns them into
+  yes, maybe and none on demand, so tuning needs no new analysis. "Maybe" is shown as
+  such, because for mixing a missed vocal is worse than a needless warning. No percentage
+  per song: it depends too much on the limits. "Vocals" includes backing and synthetic
+  voices. The licence is the same as the style model's, so it ships with the same credit.
 - **Matches show the total score as a percentage**, in place of the rank number, at
   Stefan's request. It is relative: sound and energy are ranked within the library,
   and the sliders change it. The info box says so. Its background runs from red (40%)
@@ -263,6 +274,17 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
 - **How that mix is built:** songs overlap for 4 to 30 bars (median 13), no clip is
   transposed, and the project tempo moves between 78 and 115 BPM. The incoming
   song mostly enters within its first 20%.
+- **Vocals against separated stems** (four songs in the Pop folder, about 15 minutes, of
+  which only 90 seconds without singing). The limits 0.4 and 0.7 on the mean of 4 scores
+  were chosen on these same songs. Of what is called "vocals" 98% is sung, and of "none"
+  92% is not. Of the parts without singing, 20% is still called "vocals" and 28% "maybe".
+  One limit per score did worse. The classifier was trained with the `bs64` style model,
+  whose weights are identical to ours.
+- **Stefan's check of the vocals by ear** (29 December 2026): How Will I Know
+  (Instrumental) has subtle backing vocals, La Passion has many synth-like vocals, and
+  Pure Shores has a break at 1:15 to 1:35, all as the classifier says. Frozen (40%) is
+  plausible, with many parts without vocals. The Power Of Goodbye (34%) may be too low:
+  its first verses score around 0.5, so they are now a mix of "maybe" and "none".
 
 ## Known good pairs
 

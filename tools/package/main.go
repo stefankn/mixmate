@@ -1,5 +1,5 @@
 // Command package builds Mixmate for this computer and puts it in a zip file in
-// dist/, together with the model and ONNX Runtime. Run it from the project root:
+// dist/, together with the models and ONNX Runtime. Run it from the project root:
 // go run ./tools/package
 //
 // The Mac app is signed if MACOS_SIGN_IDENTITY is set, and notarised by Apple if
@@ -24,6 +24,7 @@ import (
 
 const (
 	model    = "assets/models/discogs-effnet-bsdynamic-1.onnx"
+	voice    = "assets/models/voice_instrumental-discogs-effnet-1.onnx"
 	macLib   = "assets/onnxruntime/darwin-arm64/libonnxruntime.dylib"
 	winLibs  = "assets/onnxruntime/windows-amd64"
 	settings = "wails.json"
@@ -105,7 +106,7 @@ func packageMac(out string) error {
 		return err
 	}
 	resources := filepath.Join(app, "Contents", "Resources")
-	for _, name := range []string{model, macLib} {
+	for _, name := range []string{model, voice, macLib} {
 		if err := copyFile(filepath.Join(resources, name), name); err != nil {
 			return err
 		}
@@ -225,7 +226,7 @@ func copyVisualC() error {
 }
 
 // check unpacks the zip file outside the project, where the app can only find
-// its own files, and lets the app try its model.
+// its own files, and lets the app try its models.
 func check(archive, program string) error {
 	folder, err := os.MkdirTemp("", "mixmate-check-")
 	if err != nil {
@@ -265,11 +266,12 @@ func unzip(archive, folder string) error {
 	return os.CopyFS(folder, r)
 }
 
-const modelLicense = `The model discogs-effnet-bsdynamic-1 is by the Music Technology Group of
-Universitat Pompeu Fabra, Barcelona: https://essentia.upf.edu/models.html
-It is included unchanged, for non-commercial use only. The website gives the
+const modelLicense = `The models discogs-effnet-bsdynamic-1 and voice_instrumental-discogs-effnet-1 are
+by the Music Technology Group of Universitat Pompeu Fabra, Barcelona:
+https://essentia.upf.edu/models.html
+They are included unchanged, for non-commercial use only. The website gives the
 licence as CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/),
-the file next to the model as CC BY-NC-ND 4.0
+the licence file next to the models as CC BY-NC-ND 4.0
 (https://creativecommons.org/licenses/by-nc-nd/4.0/).
 
 Alonso-Jiménez, P., Serra, X., & Bogdanov, D. (2022). Music Representation
@@ -283,7 +285,7 @@ func licenses(ort string) ([]byte, error) {
 		fmt.Fprintf(&out, "%s\n%s\n\n%s\n\n", name, strings.Repeat("=", len(name)),
 			strings.TrimSpace(strings.ReplaceAll(string(text), "\r\n", "\n")))
 	}
-	add("Sound model", []byte(modelLicense))
+	add("Sound models", []byte(modelLicense))
 
 	// Go itself has the same licence text as its x/sys module.
 	sys, err := output("go", "list", "-m", "-f", "{{.Dir}}", "golang.org/x/sys")

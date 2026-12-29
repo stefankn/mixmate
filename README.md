@@ -26,6 +26,7 @@ Your music stays on your computer and is never changed.
   from relaxed to energetic. Lock, replace, remove or move tracks and plan again.
 - **Map:** shows your whole library, with tracks that sound alike close together.
 - **Intros and outros:** marks tracks that build up slowly or end calmly.
+- **Vocals:** shows which parts of a track have vocals.
 - **Corrections:** lets you change a tempo or key that was measured wrong.
 
 It reads MP3, WAV and FLAC files. The app is in English and Dutch.
@@ -47,7 +48,7 @@ You need [Go](https://go.dev), a C compiler and [just](https://just.systems). On
 the Xcode command line tools include the compiler.
 
 ```
-just setup      # download the sound model and ONNX Runtime
+just setup      # download the sound models and ONNX Runtime
 just run        # build the app and open it (Mac only)
 just test       # check the code and run all tests
 just package    # make a zip file for this computer in dist/
@@ -58,12 +59,13 @@ and what the tests with real music showed.
 
 ## Credits
 
-- The sound model, `discogs-effnet-bsdynamic-1`, is by the
+- The sound models, `discogs-effnet-bsdynamic-1` and
+  `voice_instrumental-discogs-effnet-1`, are by the
   [Music Technology Group](https://essentia.upf.edu/models.html) of Universitat Pompeu
-  Fabra, Barcelona. It may only be used non-commercially, under
+  Fabra, Barcelona. They may only be used non-commercially, under
   [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) according to its
   website and [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/)
-  according to the licence file next to it.
+  according to the licence file next to them.
 - Mixmate is made with [ONNX Runtime](https://onnxruntime.ai), [Wails](https://wails.io),
   [Tailwind CSS](https://tailwindcss.com), [DaisyUI](https://daisyui.com) and
   [Lucide](https://lucide.dev) icons.

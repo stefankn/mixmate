@@ -54,6 +54,14 @@ func RuntimeFile() string {
 // Load starts ONNX Runtime from the shared library at libPath and opens the
 // model. The library is loaded once per process, so later calls reuse it.
 func Load(libPath, modelPath string) (*Model, error) {
+	s, err := open(libPath, modelPath, "melspectrogram", "embeddings")
+	if err != nil {
+		return nil, err
+	}
+	return &Model{session: s}, nil
+}
+
+func open(libPath, modelPath, input, output string) (*ort.DynamicAdvancedSession, error) {
 	envOnce.Do(func() {
 		if envErr = preload(libPath); envErr != nil {
 			return
@@ -71,11 +79,11 @@ func Load(libPath, modelPath string) (*Model, error) {
 		return nil, err
 	}
 	s, err := ort.NewDynamicAdvancedSessionWithONNXData(data,
-		[]string{"melspectrogram"}, []string{"embeddings"}, nil)
+		[]string{input}, []string{output}, nil)
 	if err != nil {
 		return nil, fmt.Errorf("open model: %w", err)
 	}
-	return &Model{session: s}, nil
+	return s, nil
 }
 
 // Close releases the model.

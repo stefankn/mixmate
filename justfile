@@ -8,7 +8,7 @@ tracks := "testdata/tracks"
 default:
     @just --list --unsorted
 
-# download the model and ONNX Runtime (needed once)
+# download the models and ONNX Runtime (needed once)
 [group('app')]
 setup:
     go run ./tools/fetch
@@ -109,6 +109,11 @@ plan folder=tracks minutes="60":
 [group('matching')]
 megamix folder=tracks minutes="60" seconds="90":
     go run ./cmd/analyze -plan {{ quote(minutes) }} -megamix -part {{ quote(seconds) }} {{ quote(folder) }}
+
+# print where each track has vocals, and how often that is right for songs with stems
+[group('matching')]
+vocals folder=tracks:
+    go run ./cmd/analyze -vocals {{ quote(folder) }}
 
 # install Essentia for the reference values (needs uv)
 [group('reference')]

@@ -149,6 +149,8 @@ func TestMatches(t *testing.T) {
 			tr.Whole.Tempo = 124
 		case "far.mp3":
 			tr.Whole.Tempo = 170
+		case "query.mp3":
+			tr.Vocals = []float32{0, 0, 0, 0, 1, 1, 1, 1}
 		}
 		tr.Sections = []store.Section{
 			{Span: section.Span{Start: 0, End: 30}, Summary: features.Summary{Loudness: -20}, Embedding: []float32{1}},
@@ -167,6 +169,12 @@ func TestMatches(t *testing.T) {
 	if r.Track.Path != query || r.Track.Highlight != 15 || len(r.Matches) != 2 || r.Matches[0].Track.Path != near ||
 		!r.Matches[0].Blends || r.Matches[0].From != 120 || r.Matches[0].To != 124 || r.Matches[1].Blends {
 		t.Fatalf("got %+v", r)
+	}
+	if v := r.Vocals; len(v) != 2 || v[0].Level != 0 || v[1].Level != 2 || v[0].End != v[1].Start || v[1].End != 60 {
+		t.Errorf("got vocals %+v", v)
+	}
+	if v := a.Matches(near).Vocals; v == nil || len(v) != 0 {
+		t.Errorf("a track without scores: got %+v", v)
 	}
 	places := a.Map()
 	if len(places) != 3 || places[0].Path != far {
