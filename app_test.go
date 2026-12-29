@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"fmt"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -318,26 +317,6 @@ func TestCorrect(t *testing.T) {
 	}
 	if r := b.Matches(second).Track; r.Tempo != 120 || r.Key != "C major" || r.KeySure || r.TempoCorrected || r.KeyCorrected {
 		t.Errorf("after undoing: %+v", r)
-	}
-}
-
-// The page lists the keys itself, in the order of the Camelot wheel.
-func TestKeysInPage(t *testing.T) {
-	page, err := frontend.ReadFile("frontend/matches.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, list, _ := strings.Cut(string(page), "const wheel = [")
-	list, _, _ = strings.Cut(list, "]")
-	names := strings.Split(list, ",")
-	if len(names) != 24 {
-		t.Fatalf("got %d keys", len(names))
-	}
-	for i, n := range names {
-		k, err := features.ParseKey(strings.Trim(n, "\" \n"))
-		if want := fmt.Sprintf("%d%c", i/2+1, "AB"[i%2]); err != nil || k.Camelot() != want {
-			t.Errorf("%s is %s, want %s (%v)", n, k.Camelot(), want, err)
-		}
 	}
 }
 

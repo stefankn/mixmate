@@ -88,7 +88,8 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   in `tools/icons`, run it, and use `icon("name")` or `data-icon="name"`. The
   generated `frontend/icons.js` is committed. Buttons keep their text, except in
   match rows in a small window. Play buttons are larger, round and only have an
-  icon, at Stefan's request; their label is in `title` and `aria-label`. `frontend/lucide-license.txt` must ship with the
+  icon, at Stefan's request; their label is in `title` and `aria-label`. The same goes for the back
+  buttons, which are square. `frontend/lucide-license.txt` must ship with the
   app; the About window credits Lucide too.
 - **The logo is `frontend/logo.svg`**: a waveform in the shape of an M, in which
   one track blends into the next. `tools/logo` makes `build/appicon.png` (Mac, with
@@ -132,6 +133,9 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   30-second section. Each track keeps its own position when switching.
 - **Ratings have a direction:** the second track after the first. They are stored
   by track id and do not change the ranking yet.
+- **Corrections can no longer be made in the app.** Stefan had the button removed on 29
+  December 2026, because it would not be used much. Earlier ones still count and show as
+  "corrected". `App.Correct` and the storage are still there.
 - **Corrections are stored apart from measurements**, by track id, so they survive
   a new analysis and can be undone. They are applied in `shelved` in `matches.go`
   and count as fully certain. Choosing the measured key by name confirms it, which

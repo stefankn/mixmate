@@ -27,7 +27,6 @@ Your music stays on your computer and is never changed.
 - **Intros and outros:** marks tracks that build up slowly or end calmly.
 - **Waveform and vocals:** shows how a track develops and which parts have vocals. Click
   to play from any point.
-- **Corrections:** lets you change a tempo or key that was measured wrong.
 
 It reads MP3, WAV and FLAC files. The app is in English and Dutch.
 
