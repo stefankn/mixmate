@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stefankn/mixmate/internal/store"
@@ -145,6 +146,28 @@ func TestTexts(t *testing.T) {
 		for _, m := range used.FindAllStringSubmatch(read(file), -1) {
 			if name := m[1] + m[2]; !slices.Contains(en, name) {
 				t.Errorf("%s uses the unknown text %q", file, name)
+			}
+		}
+	}
+}
+
+// Scripts look up elements by id as soon as they load, so a missing one breaks the page.
+func TestIDsInPage(t *testing.T) {
+	page, err := frontend.ReadFile("frontend/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range []string{"icons.js", "texts.js", "app.js", "player.js", "map.js", "mix.js", "matches.js"} {
+		if !strings.Contains(string(page), `<script src="`+file+`"></script>`) {
+			t.Errorf("the page does not load %s", file)
+		}
+		script, err := frontend.ReadFile("frontend/" + file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range regexp.MustCompile(`\$\("([\w-]+)"\)`).FindAllStringSubmatch(string(script), -1) {
+			if !strings.Contains(string(page), `id="`+m[1]+`"`) {
+				t.Errorf("%s uses the missing element %q", file, m[1])
 			}
 		}
 	}

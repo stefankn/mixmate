@@ -22,7 +22,8 @@ and findings here; keep the plan in line with them.
 - Extra, requested by Stefan before step 5: plan a mix automatically. The planner, its
   commands and the screen in the app are built. Stefan still has to try the screen.
 - Extra, requested by Stefan on 29 December 2026: show where a track has vocals. Built,
-  above the matches of a track. Stefan still has to try it. Matching and planning do not
+  above the matches of a track, with a waveform. Stefan likes the vocals; the
+  waveform still has to be tried. Matching and planning do not
   use it yet.
 
 ## Commands
@@ -152,6 +153,9 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   such, because for mixing a missed vocal is worse than a needless warning. No percentage
   per song: it depends too much on the limits. "Vocals" includes backing and synthetic
   voices. The licence is the same as the style model's, so it ships with the same credit.
+- **The waveform** is the average level (RMS) in 1,000 parts of a track, stored by the
+  analysis. It is grey, on the same timeline as the vocals. A click plays from there and
+  keeps the other track in the player. Match rows have no waveform, to keep them calm.
 - **Matches show the total score as a percentage**, in place of the rank number, at
   Stefan's request. It is relative: sound and energy are ranked within the library.
   The info box says so. Its background runs from red (40%)

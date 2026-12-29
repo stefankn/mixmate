@@ -78,6 +78,8 @@ CREATE TABLE curves ( -- how a track develops; little-endian float32, evenly spa
 	beat     BLOB NOT NULL
 );`, `
 ALTER TABLE curves ADD COLUMN vocals BLOB NOT NULL DEFAULT x''; -- raw scores of the vocal classifier, one per patch
+`, `
+ALTER TABLE curves ADD COLUMN waveform BLOB NOT NULL DEFAULT x''; -- levels for drawing, evenly spaced
 `,
 }
 
@@ -106,6 +108,7 @@ type Track struct {
 	Sections      []Section
 	Curve         features.Curve
 	Vocals        []float32 // from 0 to 1 per patch of the model; see features.VocalSpans
+	Waveform      []float32 // see features.Waveform
 }
 
 // Store is safe for concurrent use.
@@ -210,8 +213,8 @@ func (s *Store) Save(t Track, model string) error {
 		if t.Error != "" {
 			return nil
 		}
-		_, err = tx.Exec("INSERT INTO curves (track, loudness, bass, beat, vocals) VALUES (?, ?, ?, ?, ?)",
-			id, encode(t.Curve.Loudness), encode(t.Curve.Bass), encode(t.Curve.Beat), encode(t.Vocals))
+		_, err = tx.Exec("INSERT INTO curves (track, loudness, bass, beat, vocals, waveform) VALUES (?, ?, ?, ?, ?, ?)",
+			id, encode(t.Curve.Loudness), encode(t.Curve.Bass), encode(t.Curve.Beat), encode(t.Vocals), encode(t.Waveform))
 		if err != nil {
 			return err
 		}
@@ -298,20 +301,20 @@ func (s *Store) Tracks(model string) ([]Track, error) {
 		return nil, err
 	}
 
-	curves, err := s.db.Query("SELECT track, loudness, bass, beat, vocals FROM curves")
+	curves, err := s.db.Query("SELECT track, loudness, bass, beat, vocals, waveform FROM curves")
 	if err != nil {
 		return nil, err
 	}
 	defer curves.Close()
 	for curves.Next() {
 		var track int64
-		var loudness, bass, beat, vocals []byte
-		if err := curves.Scan(&track, &loudness, &bass, &beat, &vocals); err != nil {
+		var loudness, bass, beat, vocals, waveform []byte
+		if err := curves.Scan(&track, &loudness, &bass, &beat, &vocals, &waveform); err != nil {
 			return nil, err
 		}
 		t := &out[index[track]]
 		t.Curve = features.Curve{Loudness: decode(loudness), Bass: decode(bass), Beat: decode(beat)}
-		t.Vocals = decode(vocals)
+		t.Vocals, t.Waveform = decode(vocals), decode(waveform)
 	}
 	return out, curves.Err()
 }

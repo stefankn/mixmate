@@ -59,6 +59,7 @@ const texts = {
     vocalsYes: "Zang",
     vocalsMaybe: "Misschien",
     vocalsNone: "Geen",
+    playFrom: time => "Speel af vanaf " + time,
     vocalsAbout: "Waar Mixmate zang hoort, op ongeveer 4 seconden nauwkeurig. Achtergrondzang en synthesizerstemmen tellen ook mee.",
 
     correct: "Corrigeer",
@@ -237,6 +238,7 @@ const texts = {
     vocalsYes: "Vocals",
     vocalsMaybe: "Maybe",
     vocalsNone: "None",
+    playFrom: time => "Play from " + time,
     vocalsAbout: "Where Mixmate hears vocals, accurate to about 4 seconds. Backing vocals and synth voices count too.",
 
     correct: "Correct",

@@ -70,9 +70,11 @@ type MatchRow struct {
 // MatchList holds the suggestions for one track. Track is empty if the track is
 // no longer in the library.
 type MatchList struct {
-	Track   Row        `json:"track"`
-	Vocals  []Part     `json:"vocals"` // covers the track; empty if not analysed yet
-	Matches []MatchRow `json:"matches"`
+	Track Row `json:"track"`
+	// These two cover the track. They are empty if an older version analysed it.
+	Vocals   []Part     `json:"vocals"`
+	Waveform []int      `json:"waveform"` // from 0 to 100, the loudest part
+	Matches  []MatchRow `json:"matches"`
 }
 
 // Part is features.VocalSpan for the interface. Level is 0 without vocals, 1 if
@@ -175,7 +177,7 @@ func (a *App) current() *shelf {
 
 // Matches returns the best tracks to play after the one at path.
 func (a *App) Matches(path string) MatchList {
-	list := MatchList{Vocals: []Part{}, Matches: []MatchRow{}}
+	list := MatchList{Vocals: []Part{}, Waveform: []int{}, Matches: []MatchRow{}}
 	s := a.current()
 	query, ok := s.index[path]
 	if !ok {
@@ -187,6 +189,13 @@ func (a *App) Matches(path string) MatchList {
 	a.mu.Unlock()
 	for _, v := range features.VocalSpans(track.Vocals, embed.PatchSeconds, track.Duration) {
 		list.Vocals = append(list.Vocals, Part{v.Start, v.End, int(v.Level)})
+	}
+	loudest := float32(1e-6) // so that silence stays flat
+	for _, level := range track.Waveform {
+		loudest = max(loudest, level)
+	}
+	for _, level := range track.Waveform {
+		list.Waveform = append(list.Waveform, int(100*level/loudest+0.5))
 	}
 	ratings, err := a.store.Ratings(path)
 	if err != nil {

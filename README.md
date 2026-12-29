@@ -25,7 +25,8 @@ Your music stays on your computer and is never changed.
   from relaxed to energetic. Lock, replace, remove or move tracks and plan again.
 - **Map:** shows your whole library, with tracks that sound alike close together.
 - **Intros and outros:** marks tracks that build up slowly or end calmly.
-- **Vocals:** shows which parts of a track have vocals.
+- **Waveform and vocals:** shows how a track develops and which parts have vocals. Click
+  to play from any point.
 - **Corrections:** lets you change a tempo or key that was measured wrong.
 
 It reads MP3, WAV and FLAC files. The app is in English and Dutch.

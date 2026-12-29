@@ -17,8 +17,22 @@ async function playTracks(list, active) {
   await switchTo(active);
 }
 
+// playFrom plays a track from a moment. If it is already in the player, the other
+// track stays there too.
+function playFrom(track, seconds) {
+  const at = player.sides.findIndex(s => s.track.path === track.path);
+  const playing = at < 0 ? playTracks([track], 0) : switchTo(at);
+  const s = sideNow();
+  s.start = seconds; // for when it is still loading
+  if (s.audio.readyState) s.audio.currentTime = seconds;
+  drawPlayer();
+  return playing;
+}
+
+const positionOf = s => s.audio.readyState ? s.audio.currentTime : s.start;
+
 function side(track) {
-  const s = { track, audio: new Audio(), url: "", failed: false };
+  const s = { track, audio: new Audio(), url: "", failed: false, start: track.highlight };
   s.audio.addEventListener("timeupdate", drawPlayer);
   s.audio.addEventListener("play", drawPlayer);
   s.audio.addEventListener("pause", drawPlayer);
@@ -40,7 +54,7 @@ async function load(s) {
       s.audio.addEventListener("error", reject, { once: true });
       s.audio.src = s.url;
     });
-    s.audio.currentTime = s.track.highlight;
+    s.audio.currentTime = s.start;
   } catch {
     s.failed = true;
   }
@@ -95,6 +109,7 @@ function drawPlayer() {
   $("seek").max = s.audio.duration || s.track.duration;
   $("seek").value = s.audio.currentTime;
   $("time").textContent = s.failed ? text("cantPlay") : clock(s.audio.currentTime) + " / " + clock(s.track.duration);
+  drawPlayhead();
   for (const li of document.querySelectorAll("#list > li, #mix-list > li"))
     li.classList.toggle("playing", player.sides.length === 2 && li.dataset.path === player.sides[1].track.path);
 }

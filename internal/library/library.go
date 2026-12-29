@@ -22,7 +22,7 @@ import (
 
 // AnalysisVersion must go up whenever a change alters stored results, so that
 // old ones are calculated again.
-const AnalysisVersion = 3
+const AnalysisVersion = 4
 
 // Analyzer measures one file.
 type Analyzer func(store.File) (store.Track, error)
@@ -158,6 +158,7 @@ func WithModel(model *embed.Model, voice *embed.Voice) Analyzer {
 		if t.Vocals, err = voice.Vocals(patches); err != nil {
 			return t, err
 		}
+		t.Waveform = features.Waveform(full.Samples)
 		measured := features.Analyze(full)
 		t.Whole = store.Section{
 			Span:      section.Span{Start: 0, End: t.Duration},

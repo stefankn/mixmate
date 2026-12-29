@@ -90,10 +90,14 @@
     <button class="btn btn-sm" data-icon="folder-search" id="chosen-reveal" data-text="showFile"></button>
   </header>
 
-  <section id="vocals" class="flex items-center gap-3 px-5 pb-4" data-label="vocals" data-title="vocalsAbout" hidden>
-    <span class="shrink-0" data-text="vocals"></span>
-    <span id="vocals-bar" class="flex h-5 min-w-0 flex-1 items-end" role="img"></span>
-    <span class="flex shrink-0 items-center gap-3 text-xs text-base-content/70 max-md:hidden" aria-hidden="true">
+  <section id="course" class="flex items-end gap-3 px-5 pb-4" hidden>
+    <span class="flex h-5 shrink-0 items-center" data-title="vocalsAbout" data-text="vocals"></span>
+    <div id="timeline" class="relative min-w-0 flex-1 cursor-pointer">
+      <svg id="waveform" class="block h-12 w-full text-base-content/45" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor"></path></svg>
+      <div id="vocals-bar" class="mt-1 flex h-5 items-end" role="img"></div>
+      <span id="playhead" class="pointer-events-none absolute inset-y-0 -ml-px w-0.5 bg-primary" hidden></span>
+    </div>
+    <span class="flex h-5 shrink-0 items-center gap-3 text-xs text-base-content/70 max-md:hidden" data-title="vocalsAbout">
       <span class="flex items-end gap-1"><span class="h-3 w-3 rounded-xs bg-base-content/60"></span><span data-text="vocalsYes"></span></span>
       <span class="flex items-end gap-1"><span class="h-1.5 w-3 rounded-xs bg-base-content/35"></span><span data-text="vocalsMaybe"></span></span>
       <span class="flex items-end gap-1"><span class="h-0.5 w-3 bg-base-content/20"></span><span data-text="vocalsNone"></span></span>

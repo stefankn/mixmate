@@ -36,7 +36,7 @@ async function loadMatches(fromTop) {
     chosen.tempoCorrected || chosen.keyCorrected ? " · " + text("corrected") : "",
     ...["intro", "outro"].filter(edge => chosen[edge].seconds).map(edge => " · " + edgeAbout(chosen, edge)));
   $("chosen-about").title = $("chosen-about").textContent;
-  drawVocals(result.vocals);
+  drawCourse(result.waveform, result.vocals);
   $("list").replaceChildren(...result.matches.map(m => matchRow(m)));
   $("no-matches").hidden = result.matches.length > 0;
   $("no-matches").textContent = text(options.blendOnly ? "noneInTempo" : "noneAtAll");
@@ -51,10 +51,16 @@ const vocalLevels = [
   ["vocalsYes", "h-full bg-base-content/60"],
 ];
 
-// drawVocals shows which parts of the chosen track have vocals. A track that was
-// analysed by an older version has none yet.
-function drawVocals(parts) {
-  $("vocals").hidden = !parts.length;
+// drawCourse shows the waveform of the chosen track and which parts have vocals. A
+// track that was analysed by an older version may miss them.
+function drawCourse(levels, parts) {
+  $("course").hidden = !parts.length;
+  $("waveform").classList.toggle("hidden", !levels.length);
+  $("waveform").setAttribute("viewBox", `0 -100 ${levels.length || 1} 200`);
+  // Along the top and back along the bottom; the 1 leaves a thin line in silence.
+  const edge = levels.map((level, i) => [i + 0.5, Math.max(1, level)]);
+  $("waveform").firstElementChild.setAttribute("d", levels.length ?
+    "M" + [...edge.map(([x, y]) => `${x} ${-y}`), ...edge.reverse().map(([x, y]) => `${x} ${y}`)].join("L") + "Z" : "");
   const about = p => clock(p.start) + "–" + clock(p.end) + ": " + text(vocalLevels[p.level][0]);
   $("vocals-bar").setAttribute("aria-label", parts.map(about).join(", "));
   $("vocals-bar").replaceChildren(...parts.map(p => {
@@ -64,6 +70,21 @@ function drawVocals(parts) {
     holder.append(element("span", undefined, "w-full rounded-xs " + vocalLevels[p.level][1]));
     return holder;
   }));
+}
+
+const timeAt = e => {
+  const box = $("timeline").getBoundingClientRect();
+  return Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)) * chosen.duration;
+};
+// The keyboard uses the play button and the slider of the player.
+$("timeline").addEventListener("click", e => playFrom(chosen, timeAt(e)));
+$("timeline").addEventListener("pointermove", e => { $("timeline").title = text("playFrom", clock(timeAt(e))); });
+
+// drawPlayhead shows where the chosen track is in the player.
+function drawPlayhead() {
+  const s = chosen && player.sides.find(s => s.track.path === chosen.path);
+  $("playhead").hidden = !s || s.failed;
+  if (s) $("playhead").style.left = Math.min(1, positionOf(s) / chosen.duration) * 100 + "%";
 }
 
 // rowButton shows only its icon in a small window; its title explains it.

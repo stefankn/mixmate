@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -151,6 +152,7 @@ func TestMatches(t *testing.T) {
 			tr.Whole.Tempo = 170
 		case "query.mp3":
 			tr.Vocals = []float32{0, 0, 0, 0, 1, 1, 1, 1}
+			tr.Waveform = []float32{0, 0.1, 0.4}
 		}
 		tr.Sections = []store.Section{
 			{Span: section.Span{Start: 0, End: 30}, Summary: features.Summary{Loudness: -20}, Embedding: []float32{1}},
@@ -173,8 +175,11 @@ func TestMatches(t *testing.T) {
 	if v := r.Vocals; len(v) != 2 || v[0].Level != 0 || v[1].Level != 2 || v[0].End != v[1].Start || v[1].End != 60 {
 		t.Errorf("got vocals %+v", v)
 	}
-	if v := a.Matches(near).Vocals; v == nil || len(v) != 0 {
-		t.Errorf("a track without scores: got %+v", v)
+	if !slices.Equal(r.Waveform, []int{0, 25, 100}) {
+		t.Errorf("got waveform %v", r.Waveform)
+	}
+	if m := a.Matches(near); m.Vocals == nil || m.Waveform == nil || len(m.Vocals)+len(m.Waveform) != 0 {
+		t.Errorf("a track of an older version: got %+v, %v", m.Vocals, m.Waveform)
 	}
 	places := a.Map()
 	if len(places) != 3 || places[0].Path != far {
