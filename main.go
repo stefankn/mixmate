@@ -42,23 +42,36 @@ func main() {
 		log.Fatal(err)
 	}
 	app := &App{analyzer: loadAnalyzer, reveal: reveal, about: about()}
+	folder, err := os.UserConfigDir()
+	if err != nil {
+		folder = "."
+	}
+	database := filepath.Join(folder, "Mixmate", "library.db")
+	window, state := readWindow(database), options.Normal
+	if window.Maximised {
+		state = options.Maximised
+	}
 	err = wails.Run(&options.App{
-		Title:       "Mixmate",
-		Width:       1100,
-		Height:      760,
-		MinWidth:    640,
-		MinHeight:   480,
+		Title:     "Mixmate",
+		Width:     window.Width,
+		Height:    window.Height,
+		MinWidth:  leastWidth,
+		MinHeight: leastHeight,
+
+		WindowStartState: state,
+
 		AssetServer: &assetserver.Options{Assets: pages, Handler: http.HandlerFunc(app.serveAudio)},
 		OnStartup: func(ctx context.Context) {
+			restoreWindow(ctx, window)
 			app.emit = func() { runtime.EventsEmit(ctx, "changed") }
 			app.pick = func(title string) (string, error) {
 				return runtime.OpenDirectoryDialog(ctx, runtime.OpenDialogOptions{Title: title})
 			}
-			folder, err := os.UserConfigDir()
-			if err != nil {
-				folder = "."
-			}
-			app.open(filepath.Join(folder, "Mixmate", "library.db"))
+			app.open(database)
+		},
+		OnBeforeClose: func(ctx context.Context) (prevent bool) {
+			app.saveWindow(ctx)
+			return false
 		},
 		OnShutdown: func(context.Context) { app.close() },
 		Bind:       []any{app},

@@ -107,6 +107,10 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
 - **The Windows app is one file.** The build tag `packaged` embeds the models, ONNX
   Runtime and four Visual C++ libraries that not every PC has. `packed.go` writes them
   to the local app data. On the Mac they are in the app's `Resources`.
+- **The window opens as it was closed**: its size and whether it was maximised, from the
+  setting `window`, limited to the current screen. It is always centred; the position is not
+  saved. `window.go` sets the size again at the start, because on a Mac it is created
+  without counting the title bar and would grow every time.
 - **`Mixmate -check`** looks for the licences and runs the model without a window. `tools/package` uses it on every
   finished package, outside the project folder.
 - **The About window** gets its version from `wails.json`, which is embedded; 0.0.0 shows
