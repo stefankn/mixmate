@@ -73,7 +73,12 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   work without Tailwind. Write class names out in full, or Tailwind misses them.
 - **Pink (primary) is for actions, neutral for what is switched on**, such as the kind of
   mix, a lock or a filter: `aria-pressed:btn-neutral`. `styles/app.css` sets
-  neutral to a grey, because DaisyUI's is too heavy in light mode and invisible in dark.
+  neutral to a grey, because DaisyUI's is too heavy in light mode and invisible in dark. The
+  bars in rows are grey too; only the build-up of a mix is pink. Blue (secondary) is for
+  outros.
+- **Use DaisyUI's components** where they fit, following the skill in `.claude/skills`:
+  `alert` for messages, `collapse` for sections that open and close. The scale of the
+  percentages and the colours of the keys are fixed on purpose.
 - **Icons come from Lucide** (https://lucide.dev), which Stefan chose. Add a name
   in `tools/icons`, run it, and use `icon("name")` or `data-icon="name"`. The
   generated `frontend/icons.js` is committed. Buttons keep their text, except in

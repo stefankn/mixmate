@@ -11,6 +11,8 @@
 :root {
   --color-primary: #c2185b;
   --color-primary-content: #ffffff;
+  --color-secondary: var(--color-blue-700);
+  --color-secondary-content: #ffffff;
   --color-neutral: #566272;
   --color-neutral-content: #ffffff;
 }
@@ -18,6 +20,8 @@
   :root {
     --color-primary: #f0588f;
     --color-primary-content: #1c0a12;
+    --color-secondary: var(--color-blue-400);
+    --color-secondary-content: #0a1220;
   }
 }
 

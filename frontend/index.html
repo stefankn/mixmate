@@ -12,7 +12,7 @@
   <img src="logo.svg" alt="Mixmate" class="mx-auto mb-6 size-20">
   <h1 class="text-3xl font-bold text-balance" data-text="welcomeTitle"></h1>
   <p class="mt-4 mb-7 text-base text-pretty text-base-content/70" data-text="welcomeText"></p>
-  <button class="btn btn-primary btn-lg" data-icon="folder-open" data-do="ChooseFolder" data-text="chooseFolder"></button>
+  <button class="btn btn-primary btn-lg [&_svg]:size-5" data-icon="folder-open" data-do="ChooseFolder" data-text="chooseFolder"></button>
   <div class="mt-10 flex justify-center gap-2"><label class="select select-sm w-auto shrink-0 [&>svg]:pointer-events-none [&>svg]:relative [&>svg]:z-1" data-icon="languages"><select data-language data-label="language"><option value="en">English</option><option value="nl">Nederlands</option></select></label><button class="btn btn-sm" data-icon="info" data-about data-text="about"></button></div>
 </main>
 
@@ -27,7 +27,7 @@
       </p>
     </div>
     <button class="btn btn-sm" data-icon="refresh-cw" data-do="Scan" id="scan" data-title="scan"><span class="max-md:hidden" data-text="scan"></span></button>
-    <button class="btn btn-sm" data-icon="folder-open" data-do="ChooseFolder" data-text="changeFolder"></button>
+    <button class="btn btn-sm" data-icon="folder-open" data-do="ChooseFolder" data-title="changeFolder"><span class="max-md:hidden" data-text="changeFolder"></span></button>
     <label class="select select-sm w-auto shrink-0 [&>svg]:pointer-events-none [&>svg]:relative [&>svg]:z-1" data-icon="languages"><select data-language data-label="language"><option value="en">English</option><option value="nl">Nederlands</option></select></label>
     <button class="btn btn-sm" data-icon="info" data-about data-title="about"><span class="max-md:hidden" data-text="about"></span></button>
   </header>
@@ -35,7 +35,7 @@
   <section id="progress" class="flex items-center gap-5 border-y border-base-300 bg-base-200 px-5 py-3" hidden>
     <div class="min-w-0 flex-1">
       <p id="progress-text" role="status"></p>
-      <progress id="bar" class="progress progress-primary mt-1 block w-full"></progress>
+      <progress id="bar" aria-labelledby="progress-text" class="progress progress-primary mt-1 block w-full"></progress>
     </div>
     <button class="btn btn-sm" data-do="Cancel" id="cancel"></button>
   </section>
@@ -46,7 +46,7 @@
       <button class="btn btn-sm join-item aria-pressed:btn-neutral" aria-pressed="false" data-edge="intro" data-title="introFilter" data-text="intro"></button>
       <button class="btn btn-sm join-item aria-pressed:btn-neutral" aria-pressed="false" data-edge="outro" data-title="outroFilter" data-text="outro"></button>
     </div>
-    <p id="hint" class="min-w-0 truncate text-base-content/70 max-md:hidden"></p>
+    <p id="hint" class="line-clamp-2 min-w-0 leading-tight text-balance text-base-content/70 max-md:hidden"></p>
     <button class="btn btn-primary btn-sm ml-auto shrink-0" data-icon="wand-sparkles" id="mix-open" data-title="mixTitle"><span class="max-md:hidden" data-text="mixTitle"></span></button>
     <div class="join shrink-0" role="group" data-label="viewLabel">
       <button class="btn btn-sm join-item aria-pressed:btn-neutral" data-view="list" data-icon="list" data-text="list"></button>
@@ -97,10 +97,12 @@
       <button type="button" class="btn btn-sm join-item" data-times="2" data-text="double"></button>
     </div>
     <label><span data-text="key"></span><select id="correct-key" class="select select-sm mt-1 block w-52"></select></label>
-    <button class="btn btn-primary btn-sm" data-text="save"></button>
-    <button type="button" class="btn btn-sm" id="correct-cancel" data-text="cancel"></button>
+    <div class="flex gap-2">
+      <button class="btn btn-primary btn-sm" data-text="save"></button>
+      <button type="button" class="btn btn-sm" id="correct-cancel" data-text="cancel"></button>
+    </div>
     <button type="button" class="btn btn-ghost btn-sm" id="correct-measured" data-icon="rotate-ccw" data-text="useMeasured"></button>
-    <p id="correct-error" role="alert" class="w-full" hidden></p>
+    <div id="correct-error" role="alert" class="alert alert-error alert-soft w-full py-2 text-base-content" data-icon="info" hidden><p id="correct-error-text"></p></div>
   </form>
 
   <section id="options" class="flex flex-wrap items-end gap-x-5 gap-y-3 border-y border-base-300 bg-base-200 px-5 py-3" data-label="optionsLabel">
@@ -113,12 +115,9 @@
   </section>
 
   <div class="scroll flex-1 overflow-auto">
-    <details id="help" class="group m-5 rounded-box bg-info/10 px-4 py-3" open>
-      <summary class="flex list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden" data-icon="info">
-        <span class="flex-1" data-text="helpTitle"></span>
-        <span class="transition-transform group-open:rotate-180" data-icon="chevron-down"></span>
-      </summary>
-      <div class="mt-2 space-y-2">
+    <details id="help" class="collapse-arrow collapse m-5 w-auto border border-info/10 bg-info/8" open>
+      <summary class="collapse-title flex min-h-0 items-center gap-2 py-3 text-sm font-semibold" data-icon="info"><span data-text="helpTitle"></span></summary>
+      <div class="collapse-content space-y-2">
         <p data-text="helpIntro"></p>
         <dl class="grid gap-x-6 gap-y-1 md:grid-cols-2">
           <div><dt class="inline font-semibold"><span data-text="sound"></span>:</dt> <dd class="inline" data-text="helpSound"></dd></div>
@@ -171,7 +170,7 @@
   </div>
 </div>
 
-<section id="player" class="flex items-center gap-4 border-t border-base-300 bg-base-200 px-5 py-5 md:gap-6" data-label="player" hidden>
+<section id="player" class="flex items-center gap-4 border-t border-base-300 bg-base-200 px-5 py-3 md:gap-6 md:py-5" data-label="player" hidden>
   <button id="toggle" class="btn btn-circle btn-lg btn-primary [&_svg]:size-6 [&_svg]:fill-current"></button>
   <div id="sides" class="join min-w-0 flex-2" role="group" data-label="switchTracks">
     <button class="btn btn-sm join-item block min-w-0 flex-1 truncate aria-pressed:btn-neutral" data-side="0"></button>
@@ -181,14 +180,16 @@
   <span id="time" class="min-w-24 text-right text-base-content/70 tabular-nums"></span>
 </section>
 
-<aside id="problem" role="alert" class="alert alert-error alert-soft m-5 text-base-content block shrink-0" hidden>
-  <p id="problem-text"></p>
-  <details class="mt-1"><summary data-text="details"></summary><pre id="problem-details" class="mt-1 text-xs wrap-anywhere whitespace-pre-wrap select-text"></pre></details>
+<aside id="problem" role="alert" class="alert alert-error alert-soft m-5 shrink-0 items-start text-base-content" data-icon="info" hidden>
+  <div>
+    <p id="problem-text"></p>
+    <details class="mt-1"><summary data-text="details"></summary><pre id="problem-details" class="mt-1 text-xs wrap-anywhere whitespace-pre-wrap select-text"></pre></details>
+  </div>
 </aside>
 
-<details id="failures" class="max-h-2/5 shrink-0 overflow-auto border-t border-base-300 px-5 py-3" hidden>
-  <summary id="failures-title" class="text-base-content/70"></summary>
-  <ul class="mt-2 space-y-1"></ul>
+<details id="failures" class="collapse-arrow collapse shrink-0 rounded-none border-t border-base-300" hidden>
+  <summary id="failures-title" class="collapse-title min-h-0 px-5 py-3 text-sm text-base-content/70"></summary>
+  <div class="collapse-content px-5"><ul class="max-h-[30vh] space-y-1 overflow-auto"></ul></div>
 </details>
 <dialog id="about" class="modal" aria-labelledby="about-name">
   <div class="modal-box flex max-w-2xl flex-col gap-5">
@@ -216,9 +217,9 @@
         <dd><a class="link" href="https://onnxruntime.ai">ONNX Runtime</a>, <a class="link" href="https://wails.io">Wails</a>, <a class="link" href="https://tailwindcss.com">Tailwind CSS</a>, <a class="link" href="https://daisyui.com">DaisyUI</a></dd>
       </div>
     </dl>
-    <details id="about-licenses" hidden>
-      <summary data-text="aboutLicenses"></summary>
-      <pre tabindex="0" class="mt-2 max-h-60 overflow-auto rounded-box bg-base-200 p-3 text-xs wrap-anywhere whitespace-pre-wrap select-text"></pre>
+    <details id="about-licenses" class="collapse-arrow collapse shrink-0 bg-base-200" hidden>
+      <summary class="collapse-title min-h-0 py-3 text-sm" data-text="aboutLicenses"></summary>
+      <div class="collapse-content"><pre tabindex="0" class="max-h-60 overflow-auto text-xs wrap-anywhere whitespace-pre-wrap select-text"></pre></div>
     </details>
   </div>
   <form method="dialog" class="modal-backdrop"><button tabindex="-1" data-label="close"></button></form>

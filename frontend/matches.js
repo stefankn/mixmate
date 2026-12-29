@@ -191,7 +191,7 @@ function fillCorrection(tempo, key) {
 }
 
 function correctionError(message) {
-  $("correct-error").textContent = message;
+  $("correct-error-text").textContent = message;
   $("correct-error").hidden = !message;
 }
 

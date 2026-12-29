@@ -39,7 +39,7 @@ const hue = t => (parseInt(t.camelot, 10) - 1) * 30;
 
 function keyLabel(t) {
   // Codes get the Camelot wheel's colours, so neighbouring keys look alike.
-  const code = element("span", t.camelot, "badge badge-sm mr-2 w-10 tabular-nums " +
+  const code = element("span", t.camelot, "badge badge-sm mr-2 w-10 align-top tabular-nums " +
     (t.keySure ? "border-transparent bg-[hsl(var(--hue)_65%_82%)] text-black" : "badge-outline border-base-content/30"));
   code.style.setProperty("--hue", hue(t));
   if (t.keyCorrected) code.title = text("correctedTitle");
@@ -47,12 +47,15 @@ function keyLabel(t) {
   return [code, keyName(t) + (t.keySure ? "" : "?")];
 }
 
-// meter shows a value from 0 to 1 as a bar.
+// meter shows a value from 0 to 1 as a bar. It is grey, so that the buttons stand out.
 function meter(value, title) {
   const track = element("span", undefined, "block h-1.5 overflow-hidden rounded-full bg-base-300"),
-    fill = element("span", undefined, "block h-full rounded-full bg-primary");
+    fill = element("span", undefined, "block h-full rounded-full bg-base-content/50");
   fill.style.width = Math.round(value * 100) + "%";
   track.title = title;
+  track.setAttribute("role", "meter");
+  track.setAttribute("aria-label", title);
+  track.setAttribute("aria-valuenow", Math.round(value * 100));
   track.append(fill);
   return track;
 }
@@ -62,13 +65,13 @@ const edgeAbout = (t, edge) => text(edge + "About", clock(t[edge].seconds));
 
 const edgeColors = {
   intro: "badge-primary",
-  outro: "[--badge-color:var(--color-blue-700)] dark:[--badge-color:var(--color-blue-400)]",
+  outro: "badge-secondary",
 };
 
 // edgeBadges marks tracks that suit the start or end of a mix.
 function edgeBadges(t) {
   return ["intro", "outro"].filter(edge => t[edge].seconds).map(edge => {
-    const badge = element("span", text(edge), "badge badge-soft badge-sm shrink-0 " + edgeColors[edge]);
+    const badge = element("span", text(edge), "badge badge-soft badge-sm shrink-0 align-top " + edgeColors[edge]);
     badge.title = text(edge + "Title", clock(t[edge].seconds), Math.round(t[edge].quieter)) +
       (t[edge].beat ? " " + text("beatFrom", clock(t[edge].beat)) : "");
     return badge;
@@ -82,7 +85,7 @@ function row(t) {
   const tr = element("tr", undefined, "hover:bg-base-300!");
   tr.dataset.path = t.path;
   const title = element("td", undefined, "truncate pl-5 font-medium"), artist = element("td", t.artist, "truncate"),
-    key = element("td", undefined, "truncate"), energy = element("td", undefined, "max-md:hidden");
+    key = element("td"), keyLine = element("div", undefined, "flex items-center"), energy = element("td", undefined, "max-md:hidden");
   const name = element("div", undefined, "flex items-center gap-2");
   const badges = element("span", undefined, "flex shrink-0 gap-1 max-md:hidden"); // a small window needs the room for titles
   badges.append(...edgeBadges(t));
@@ -90,7 +93,10 @@ function row(t) {
   title.append(name);
   title.title = t.title;
   artist.title = t.artist;
-  key.append(...keyLabel(t));
+  const [code, keyText] = keyLabel(t);
+  code.classList.add("shrink-0");
+  keyLine.append(code, element("span", keyText, "truncate"));
+  key.append(keyLine);
   energy.append(meter(t.energy, text("energyOf", Math.round(t.energy * 100))));
   tr.append(title, artist, element("td", tempo(t), "text-right tabular-nums"), key, energy,
     element("td", clock(t.duration), "pr-5 text-right tabular-nums"));
