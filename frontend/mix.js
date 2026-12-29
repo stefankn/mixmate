@@ -11,7 +11,7 @@ async function openMix() {
   await loadMix(true);
 }
 
-// loadMix asks for the mix again, because corrections, sliders and new files
+// loadMix asks for the mix again, because corrections and new files
 // change it.
 async function loadMix(fillForm) {
   const turn = ++mixTurn, result = await app().Mix();

@@ -21,7 +21,7 @@ async function goBack() {
   if (matchesOpen()) return loadMatches(true);
   chosen = null;
   showScreen();
-  if (mixOpen) loadMix(false); // the sliders or a correction may have changed it
+  if (mixOpen) loadMix(false); // a correction may have changed it
 }
 
 async function loadMatches(fromTop) {
@@ -154,35 +154,14 @@ function matchRow(m) {
 }
 
 function drawOptions() {
-  const sliders = [...document.querySelectorAll("[data-weight]")];
-  const total = sliders.reduce((sum, s) => sum + options[s.dataset.weight], 0);
-  for (const s of sliders) {
-    const weight = options[s.dataset.weight];
-    s.value = Math.round(weight * 100);
-    s.parentElement.querySelector("output").textContent = Math.round(total ? weight / total * 100 : 0) + "%";
-  }
   $("blend-only").checked = options.blendOnly;
   $("help").open = !options.hideHelp;
 }
 
-let saving = 0;
-function optionsChanged() {
-  drawOptions();
-  clearTimeout(saving);
-  saving = setTimeout(async () => {
-    await app().SetOptions(options);
-    await loadMatches(false);
-  }, 60);
-}
-
-$("options").addEventListener("input", e => {
-  if (e.target.dataset.weight) options[e.target.dataset.weight] = Number(e.target.value) / 100;
-  else options.blendOnly = $("blend-only").checked;
-  optionsChanged();
-});
-$("reset").addEventListener("click", async () => {
-  options = { ...await app().DefaultOptions(), hideHelp: options.hideHelp };
-  optionsChanged();
+$("blend-only").addEventListener("change", async () => {
+  options.blendOnly = $("blend-only").checked;
+  await app().SetOptions(options);
+  await loadMatches(false);
 });
 
 // The explanation stays open or collapsed, also after a restart.

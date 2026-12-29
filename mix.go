@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/stefankn/mixmate/internal/library"
+	"github.com/stefankn/mixmate/internal/match"
 	"github.com/stefankn/mixmate/internal/plan"
 )
 
@@ -222,7 +223,7 @@ func (a *App) planTracks(s *shelf, removed []string) []plan.Track {
 }
 
 func (a *App) planOptions(s *shelf, m MixOptions) plan.Options {
-	o := plan.Options{Length: m.Minutes * 60, Overlap: plan.MixOverlap, Weights: a.Options().weights(), Ratings: map[[2]int]int{}}
+	o := plan.Options{Length: m.Minutes * 60, Overlap: plan.MixOverlap, Weights: match.DefaultWeights, Ratings: map[[2]int]int{}}
 	if m.Megamix {
 		o.Part, o.Overlap = m.Part, plan.MegamixOverlap
 	}

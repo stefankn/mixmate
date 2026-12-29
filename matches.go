@@ -85,12 +85,8 @@ type Part struct {
 
 // Options are the user's choices for matching.
 type Options struct {
-	Sound     float64 `json:"sound"`
-	Key       float64 `json:"key"`
-	Tempo     float64 `json:"tempo"`
-	Energy    float64 `json:"energy"`
-	BlendOnly bool    `json:"blendOnly"` // leave out tempo changes
-	HideHelp  bool    `json:"hideHelp"`  // the explanation of the sliders is collapsed
+	BlendOnly bool `json:"blendOnly"` // leave out tempo changes
+	HideHelp  bool `json:"hideHelp"`  // the explanation of the scores is collapsed
 }
 
 const (
@@ -197,7 +193,7 @@ func (a *App) Matches(path string) MatchList {
 		a.report("ratings-read", err)
 	}
 	o := a.Options()
-	for _, m := range match.Rank(s.items, query, o.weights()) {
+	for _, m := range match.Rank(s.items, query, match.DefaultWeights) {
 		if o.BlendOnly && !m.Blends() {
 			continue
 		}
@@ -217,10 +213,6 @@ func (s *shelf) matchRow(m match.Match) MatchRow {
 		Track: s.rows[m.Index], Score: m.Score, Sound: m.Sound, Key: m.Key, Tempo: m.Tempo, Energy: m.Energy,
 		From: from, To: to, Factor: factor, Stretch: m.Stretch, Blends: m.Blends(), Shift: m.Shift,
 	}
-}
-
-func (o Options) weights() match.Weights {
-	return match.Weights{Sound: o.Sound, Key: o.Key, Tempo: o.Tempo, Energy: o.Energy}
 }
 
 // Place is where a track is on the map, from 0 to 1 on both axes.
@@ -252,32 +244,21 @@ func (a *App) Map() []Place {
 	return places
 }
 
-// DefaultOptions returns the options of a new installation.
-func (a *App) DefaultOptions() Options {
-	w := match.DefaultWeights
-	return Options{Sound: w.Sound, Key: w.Key, Tempo: w.Tempo, Energy: w.Energy}
-}
-
 // Options returns the saved options.
 func (a *App) Options() Options {
-	o := a.DefaultOptions()
 	if a.store == nil {
-		return o
+		return Options{}
 	}
+	var o Options
 	saved, err := a.store.Setting("matching")
 	if err != nil || saved == "" || json.Unmarshal([]byte(saved), &o) != nil {
-		return a.DefaultOptions()
+		return Options{}
 	}
 	return o
 }
 
 // SetOptions saves the options.
 func (a *App) SetOptions(o Options) error {
-	for _, w := range []float64{o.Sound, o.Key, o.Tempo, o.Energy} {
-		if !(w >= 0 && w <= 1) {
-			return errors.New("a weight must be from 0 to 1")
-		}
-	}
 	data, err := json.Marshal(o)
 	if err != nil {
 		return err

@@ -153,10 +153,13 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   per song: it depends too much on the limits. "Vocals" includes backing and synthetic
   voices. The licence is the same as the style model's, so it ships with the same credit.
 - **Matches show the total score as a percentage**, in place of the rank number, at
-  Stefan's request. It is relative: sound and energy are ranked within the library,
-  and the sliders change it. The info box says so. Its background runs from red (40%)
+  Stefan's request. It is relative: sound and energy are ranked within the library.
+  The info box says so. Its background runs from red (40%)
   through orange (60%) to green (80%). In the Pop folder the best match has a median
   of 85%, the tenth 74% and the fiftieth 45%.
+- **No sliders for the weights.** Stefan had them removed on 29 December 2026, because they
+  made the page of a track complicated. The app always uses `match.DefaultWeights`; weights
+  saved by older versions are ignored. `cmd/analyze` still has flags for them.
 - **Tempo never hides a match.** The plan had a hard limit of 8% stretch.
   Stefan often changes tempo at the transition, and both first known pairs need
   more: 17% and 26%. The tempo score now falls gradually, and 8% only separates
@@ -183,7 +186,7 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   after every change. A new plan keeps locked tracks at about the same time in the mix,
   and leaves removed ones out until the user allows them again. Moving or replacing a
   track locks it. Asking again with the same options gives a variation: small random
-  bonuses per transition, the same for the same number. It uses the sliders, ratings
+  bonuses per transition, the same for the same number. It uses the ratings
   and corrections. Its row buttons only have icons, with a label in `title` and
   `aria-label`. Dragging uses pointer events, because the windows on Mac and Windows
   differ in how they drag.

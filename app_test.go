@@ -189,11 +189,18 @@ func TestMatches(t *testing.T) {
 	if err := a.Rate(query, near, 5); err == nil {
 		t.Error("accepted a rating of 5")
 	}
-	o := a.Options()
-	if o.Sound != 0.45 {
-		t.Errorf("default options: %+v", o)
+	// Older versions also saved weights, which no longer count.
+	if err := a.store.SetSetting("matching", `{"sound":0,"key":0,"tempo":0,"energy":1,"hideHelp":true}`); err != nil {
+		t.Fatal(err)
 	}
-	o.Tempo, o.BlendOnly, o.HideHelp = 0, true, true
+	if again := a.Matches(query); again.Matches[0].Score != r.Matches[0].Score {
+		t.Errorf("old weights changed the score from %v to %v", r.Matches[0].Score, again.Matches[0].Score)
+	}
+	o := a.Options()
+	if !o.HideHelp || o.BlendOnly {
+		t.Errorf("options of an older version: %+v", o)
+	}
+	o.BlendOnly = true
 	if err := a.SetOptions(o); err != nil {
 		t.Fatal(err)
 	}

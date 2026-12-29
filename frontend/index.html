@@ -115,13 +115,8 @@
     <div id="correct-error" role="alert" class="alert alert-error alert-soft w-full py-2 text-base-content" data-icon="info" hidden><p id="correct-error-text"></p></div>
   </form>
 
-  <section id="options" class="flex flex-wrap items-end gap-x-5 gap-y-3 border-y border-base-300 bg-base-200 px-5 py-3" data-label="optionsLabel">
-    <label class="min-w-28 flex-1"><span data-text="sound"></span> <output class="text-base-content/70 tabular-nums"></output><input type="range" min="0" max="100" class="range range-primary range-xs mt-1 block w-full" data-weight="sound"></label>
-    <label class="min-w-28 flex-1"><span data-text="key"></span> <output class="text-base-content/70 tabular-nums"></output><input type="range" min="0" max="100" class="range range-primary range-xs mt-1 block w-full" data-weight="key"></label>
-    <label class="min-w-28 flex-1"><span data-text="tempo"></span> <output class="text-base-content/70 tabular-nums"></output><input type="range" min="0" max="100" class="range range-primary range-xs mt-1 block w-full" data-weight="tempo"></label>
-    <label class="min-w-28 flex-1"><span data-text="energy"></span> <output class="text-base-content/70 tabular-nums"></output><input type="range" min="0" max="100" class="range range-primary range-xs mt-1 block w-full" data-weight="energy"></label>
-    <label class="flex items-center gap-2 self-center"><input type="checkbox" class="toggle toggle-primary toggle-sm" id="blend-only"> <span data-text="hideTempoChanges"></span></label>
-    <button class="btn btn-sm self-center" data-icon="rotate-ccw" id="reset" data-text="reset"></button>
+  <section id="options" class="border-y border-base-300 bg-base-200 px-5 py-2.5">
+    <label class="flex w-fit items-center gap-2"><input type="checkbox" class="toggle toggle-primary toggle-sm" id="blend-only"> <span data-text="hideTempoChanges"></span></label>
   </section>
 
   <div class="scroll flex-1 overflow-auto">

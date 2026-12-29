@@ -19,8 +19,7 @@ Your music stays on your computer and is never changed.
 
 ## What it does
 
-- **Matches:** ranks the other tracks by sound, key, tempo and energy. Sliders set how
-  much each one counts.
+- **Matches:** ranks the other tracks by sound, key, tempo and energy.
 - **Preview:** plays two tracks and switches between them, so you can hear if they fit.
 - **Plan a mix:** picks and orders tracks for a mix or megamix of the length you choose,
   from relaxed to energetic. Lock, replace, remove or move tracks and plan again.
