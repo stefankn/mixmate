@@ -166,9 +166,12 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   keeps the other track in the player. Match rows have no waveform, to keep them calm.
 - **Matches show the total score as a percentage**, in place of the rank number, at
   Stefan's request. It is relative: sound and energy are ranked within the library.
-  The info box says so. Its background runs from red (40%)
+  The explanation in the menu says so. Its background runs from red (40%)
   through orange (60%) to green (80%). In the Pop folder the best match has a median
   of 85%, the tenth 74% and the fiftieth 45%.
+- **The page of a track has one menu ("⋯")** with "Show file", the explanation of the score
+  and "Hide tempo changes". Stefan found them scattered and wanted them less visible. While
+  tempo changes are hidden, a line above the matches says so.
 - **No sliders for the weights.** Stefan had them removed on 29 December 2026, because they
   made the page of a track complicated. The app always uses `match.DefaultWeights`; weights
   saved by older versions are ignored. `cmd/analyze` still has flags for them.

@@ -67,6 +67,9 @@ const texts = {
 
     sound: "Klank",
     tempo: "Tempo",
+    more: "Meer",
+    tempoChangesHidden: "Matches met een tempowissel zijn verborgen.",
+    showAll: "Toon alles",
     hideTempoChanges: "Verberg tempowissels",
     helpTitle: "Zo werkt de score",
     helpIntro: "Elke match krijgt een score voor vier onderdelen. Klank telt het zwaarst.",
@@ -236,6 +239,9 @@ const texts = {
 
     sound: "Sound",
     tempo: "Tempo",
+    more: "More",
+    tempoChangesHidden: "Matches with a tempo change are hidden.",
+    showAll: "Show all",
     hideTempoChanges: "Hide tempo changes",
     helpTitle: "How the score works",
     helpIntro: "Each match gets a score for four things. Sound counts most.",

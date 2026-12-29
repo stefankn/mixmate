@@ -174,21 +174,30 @@ function matchRow(m) {
 
 function drawOptions() {
   $("blend-only").checked = options.blendOnly;
-  $("help").open = !options.hideHelp;
+  $("blend-note").hidden = !options.blendOnly; // the switch itself is out of sight
 }
 
-$("blend-only").addEventListener("change", async () => {
-  options.blendOnly = $("blend-only").checked;
+async function setBlendOnly(on) {
+  options.blendOnly = on;
+  drawOptions();
   await app().SetOptions(options);
   await loadMatches(false);
-});
+}
 
-// The explanation stays open or collapsed, also after a restart.
-$("help").addEventListener("toggle", () => {
-  if (!options || options.hideHelp === !$("help").open) return; // not changed by the user
-  options.hideHelp = !$("help").open;
-  app().SetOptions(options);
+$("blend-only").addEventListener("change", () => setBlendOnly($("blend-only").checked));
+$("blend-all").addEventListener("click", () => setBlendOnly(false));
+
+// The menu closes after a choice, a click elsewhere and Escape. The switch keeps it
+// open, so that its new position is visible.
+document.addEventListener("click", e => {
+  if (!$("more").contains(e.target) || e.target.closest("#more li button")) $("more").open = false;
 });
+$("more").addEventListener("keydown", e => {
+  if (e.key !== "Escape" || !$("more").open) return;
+  $("more").open = false;
+  $("more").querySelector("summary").focus();
+});
+$("help-open").addEventListener("click", () => $("help").showModal());
 
 $("back").addEventListener("click", goBack);
 $("chosen-play").addEventListener("click", () => playTracks([chosen], 0));

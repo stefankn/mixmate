@@ -194,14 +194,14 @@ func TestMatches(t *testing.T) {
 		t.Error("accepted a rating of 5")
 	}
 	// Older versions also saved weights, which no longer count.
-	if err := a.store.SetSetting("matching", `{"sound":0,"key":0,"tempo":0,"energy":1,"hideHelp":true}`); err != nil {
+	if err := a.store.SetSetting("matching", `{"sound":0,"key":0,"tempo":0,"energy":1,"blendOnly":false}`); err != nil {
 		t.Fatal(err)
 	}
 	if again := a.Matches(query); again.Matches[0].Score != r.Matches[0].Score {
 		t.Errorf("old weights changed the score from %v to %v", r.Matches[0].Score, again.Matches[0].Score)
 	}
 	o := a.Options()
-	if !o.HideHelp || o.BlendOnly {
+	if o.BlendOnly {
 		t.Errorf("options of an older version: %+v", o)
 	}
 	o.BlendOnly = true

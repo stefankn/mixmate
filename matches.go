@@ -88,7 +88,6 @@ type Part struct {
 // Options are the user's choices for matching.
 type Options struct {
 	BlendOnly bool `json:"blendOnly"` // leave out tempo changes
-	HideHelp  bool `json:"hideHelp"`  // the explanation of the scores is collapsed
 }
 
 const (
