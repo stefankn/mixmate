@@ -52,7 +52,7 @@ const vocalLevels = [
 // drawCourse shows the waveform of the chosen track and which parts have vocals. A
 // track that was analysed by an older version may miss them.
 function drawCourse(levels, parts) {
-  $("course").hidden = !parts.length;
+  $("timeline").hidden = $("vocals-legend").hidden = !parts.length;
   $("waveform").classList.toggle("hidden", !levels.length);
   $("waveform").setAttribute("viewBox", `0 -100 ${levels.length || 1} 200`);
   // Along the top and back along the bottom; the 1 leaves a thin line in silence.

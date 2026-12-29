@@ -83,7 +83,6 @@
       <h1 id="chosen-title" class="truncate text-xl font-bold"></h1>
       <p id="chosen-about" class="truncate text-base-content/70"></p>
     </div>
-    <button class="btn btn-circle btn-primary btn-soft [&_svg]:size-5 [&_svg]:fill-current" data-icon="play" id="chosen-play" data-label="play" data-title="play"></button>
     <details id="more" class="dropdown dropdown-end">
       <summary class="btn btn-square [&_svg]:size-6" data-icon="ellipsis" data-label="more" data-title="more"></summary>
       <ul class="menu dropdown-content z-10 mt-1 w-64 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
@@ -94,14 +93,17 @@
     </details>
   </header>
 
-  <section id="course" class="flex items-end gap-3 px-5 pb-4" hidden>
-    <span class="flex h-5 shrink-0 items-center md:invisible" data-title="vocalsAbout" data-text="vocals"></span>
+  <section class="flex items-end gap-3 px-5 pb-4">
+    <div class="w-10 shrink-0">
+      <div class="flex h-12 items-center"><button class="btn btn-circle btn-primary [&_svg]:size-5 [&_svg]:fill-current" data-icon="play" id="chosen-play" data-label="play" data-title="play"></button></div>
+      <span class="mt-1 flex h-5 items-center justify-center text-xs md:invisible" data-title="vocalsAbout" data-text="vocals"></span>
+    </div>
     <div id="timeline" class="relative min-w-0 flex-1 cursor-pointer">
       <svg id="waveform" class="block h-12 w-full text-base-content/45" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor"></path></svg>
       <div id="vocals-bar" class="mt-1 flex h-5 items-end" role="img"></div>
       <span id="playhead" class="pointer-events-none absolute inset-y-0 -ml-px w-0.5 bg-primary" hidden></span>
     </div>
-    <span class="flex h-5 shrink-0 items-center gap-3 text-xs text-base-content/70 max-md:hidden" data-title="vocalsAbout">
+    <span id="vocals-legend" class="flex h-5 shrink-0 items-center gap-3 text-xs text-base-content/70 max-md:hidden" data-title="vocalsAbout">
       <span class="flex items-end gap-1"><span class="h-3 w-3 rounded-xs bg-base-content/60"></span><span data-text="vocalsYes"></span></span>
       <span class="flex items-end gap-1"><span class="h-1.5 w-3 rounded-xs bg-base-content/35"></span><span data-text="vocalsMaybe"></span></span>
       <span class="flex items-end gap-1"><span class="h-0.5 w-3 bg-base-content/20"></span><span data-text="vocalsNone"></span></span>

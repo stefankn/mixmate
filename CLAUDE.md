@@ -169,6 +169,8 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   The explanation in the menu says so. Its background runs from red (40%)
   through orange (60%) to green (80%). In the Pop folder the best match has a median
   of 85%, the tenth 74% and the fiftieth 45%.
+- **The play button of a track is left of its waveform**, in solid pink, because Stefan
+  found it hard to spot at the top right.
 - **The page of a track has one menu ("⋯")** with "Show file", the explanation of the score
   and "Hide tempo changes". Stefan found them scattered and wanted them less visible. While
   tempo changes are hidden, a line above the matches says so.
