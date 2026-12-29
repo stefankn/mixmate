@@ -149,15 +149,26 @@ function progressText(s) {
   return text("analysed", s.done, s.total);
 }
 
+// showScreen shows the matches, the mix or the library. The matches of a track in
+// the mix lie on top of it, so Back returns to the mix.
+let hasFolder = false;
+function showScreen(folder = hasFolder) {
+  hasFolder = folder;
+  $("matches").hidden = !matchesOpen() || !chosen;
+  $("mix").hidden = !mixOpen || !$("matches").hidden;
+  $("library").hidden = !hasFolder || mixOpen || !$("matches").hidden;
+}
+
 function show(s) {
   if (s.language !== language) {
     setLanguage(s.language);
     drawn = ""; // draw the list again
     if (matchesOpen()) loadMatches(false);
+    if (mixOpen) loadMix(false);
     drawPlayer();
   }
   $("welcome").hidden = s.folder !== "";
-  $("library").hidden = s.folder === "" || matchesOpen();
+  showScreen(s.folder !== "");
   $("name").textContent = s.name;
   $("folder").textContent = $("folder").title = s.folder;
   $("summary").textContent = s.tracks.length ? text("ready", s.tracks.length) : "";
@@ -191,6 +202,7 @@ function show(s) {
   }));
 
   $("tracks").hidden = $("find").hidden = !s.tracks.length;
+  if (mixOpen && JSON.stringify(tracks) !== JSON.stringify(s.tracks)) loadMix(false);
   tracks = s.tracks;
   busy = s.busy;
   drawTracks();

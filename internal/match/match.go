@@ -70,27 +70,36 @@ func (m Match) Transition() string {
 	return fmt.Sprintf("%s, %.0f%%: %.1f to %.1f BPM%s", kind, 100*m.Stretch, m.from, m.to*m.factor, at)
 }
 
-// Rank scores the rest of the library against item query, best first. It leaves
-// out other versions of the same song, and keeps only the best version of each
-// match.
-func Rank(library []Item, query int, w Weights) []Match {
+// Scorer compares the tracks of one library.
+type Scorer struct {
+	library []Item
+	weights Weights
+	energy  []float64
+}
+
+// NewScorer prepares a library, so that scoring many tracks is quick.
+func NewScorer(library []Item, w Weights) *Scorer {
 	summaries := make([]features.Summary, len(library))
 	for i, it := range library {
 		summaries[i] = it.Summary
 	}
-	energy := features.Energy(summaries)
+	return &Scorer{library, w, features.Energy(summaries)}
+}
 
-	q := library[query]
-	var out []Match
-	var similarity []float64
-	for i, it := range library {
+// After scores the rest of the library against item query, in the order of the
+// library. It leaves out other versions of the same song.
+func (s *Scorer) After(query int) []Match {
+	q, w := s.library[query], s.weights
+	out := make([]Match, 0, len(s.library))
+	similarity := make([]float64, 0, len(s.library))
+	for i, it := range s.library {
 		if i == query || (it.Song != 0 && it.Song == q.Song) {
 			continue
 		}
 		m := Match{Index: i, Similarity: embed.Dot(q.Embedding, it.Embedding), from: q.Tempo, to: it.Tempo}
 		m.Tempo, m.Stretch, m.factor = tempoScore(q.Tempo, it.Tempo)
 		m.Key, m.Shift = keyScore(q.Summary, it.Summary)
-		m.Energy = 1 - math.Abs(energy[query]-energy[i])
+		m.Energy = 1 - math.Abs(s.energy[query]-s.energy[i])
 		out = append(out, m)
 		similarity = append(similarity, m.Similarity)
 	}
@@ -102,6 +111,14 @@ func Rank(library []Item, query int, w Weights) []Match {
 			m.Score = (w.Sound*m.Sound + w.Key*m.Key + w.Tempo*m.Tempo + w.Energy*m.Energy) / total
 		}
 	}
+	return out
+}
+
+// Rank scores the rest of the library against item query, best first. It leaves
+// out other versions of the same song, and keeps only the best version of each
+// match.
+func Rank(library []Item, query int, w Weights) []Match {
+	out := NewScorer(library, w).After(query)
 	sort.SliceStable(out, func(a, b int) bool { return out[a].Score > out[b].Score })
 
 	seen := map[int]bool{}

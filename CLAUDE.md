@@ -19,9 +19,8 @@ and findings here; keep the plan in line with them.
   preview, "Show file", the corrections and the map work.
 - Step 4, package for friends: done. Version 0.1.0 is on GitHub since 29 December
   2026, and Stefan confirmed that it works on macOS and Windows.
-- Extra, requested by Stefan before step 5: plan a mix automatically. Part 1, the
-  planner and its commands, is ready for Stefan to judge. Part 2, the screen in the
-  app (generate, lock, replace, remove, reorder, preview), waits for that.
+- Extra, requested by Stefan before step 5: plan a mix automatically. The planner, its
+  commands and the screen in the app are built. Stefan still has to try the screen.
 
 ## Commands
 
@@ -72,6 +71,9 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   with the standalone Tailwind program and DaisyUI's plugin file, both pinned by
   checksum. `wails build` runs it too. Commit the result, so that tests and GitHub
   work without Tailwind. Write class names out in full, or Tailwind misses them.
+- **Pink (primary) is for actions, neutral for what is switched on**, such as the kind of
+  mix, a lock or a filter: `aria-pressed:btn-neutral`. `styles/app.css` sets
+  neutral to a grey, because DaisyUI's is too heavy in light mode and invisible in dark.
 - **Icons come from Lucide** (https://lucide.dev), which Stefan chose. Add a name
   in `tools/icons`, run it, and use `icon("name")` or `data-icon="name"`. The
   generated `frontend/icons.js` is committed. Buttons keep their text, except in
@@ -161,6 +163,17 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   normal track is used. A thumbs down is never used, a song never repeats, and if
   there are too few songs the mix is shorter. All weights are first guesses. It
   chooses songs and their order, not which part to play.
+- **The mix screen** (`mix.go`, `frontend/mix.js`) saves the mix as the setting `mix`
+  after every change. A new plan keeps locked tracks at about the same time in the mix,
+  and leaves removed ones out until the user allows them again. Moving or replacing a
+  track locks it. Asking again with the same options gives a variation: small random
+  bonuses per transition, the same for the same number. It uses the sliders, ratings
+  and corrections. Its row buttons only have icons, with a label in `title` and
+  `aria-label`. Dragging uses pointer events, because the windows on Mac and Windows
+  differ in how they drag.
+- **The description of a mix** is put together from fixed sentences in `texts.js` by
+  `mixStory`, without AI. It only states what was measured, also after the user has
+  changed the mix.
 - **Judge by blind listening.** `analyze -listen` mixes suggestions from the top 3
   with random pairs. Do not reveal `.mixmate/listening-key.json` before Stefan has
   rated them.
@@ -234,14 +247,14 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   the songs counted as an intro, so it is 16. Few songs have a real outro: High,
   Angel Of Mine, Frozen and Escape. La Passion only fades out. Stefan agreed with
   a first list of six intros by loudness alone, but has not judged the labels.
-- **First plans on the Pop folder** (73 songs): an hour is 18 whole songs or 48 parts
-  of 90 seconds, with a mean score of 0.82, in about a second. That is no proof
-  of quality, because the planner aims for that score: the 11 transitions Stefan kept
-  in `Pop3.als` average 0.65. The energy in `Pop3.als` does not clearly rise, so that
-  mix cannot confirm the build-up.
+- **First plans on the Pop folder** (73 songs): an hour is 19 whole songs or 48 parts
+  of 90 seconds, with a mean score of 0.82. That is no proof of quality, because the
+  planner aims for that score: the 11 transitions Stefan kept in `Pop3.als` average
+  0.65. The energy in `Pop3.als` does not clearly rise, so that mix cannot confirm the
+  build-up. An hour from 3,000 made-up tracks takes under a second to plan.
 - **Tempo needs half of the drive.** With a quarter, energetic songs of 94 to 100 BPM
-  ended the mix after songs of 140 BPM. The cost: a song measured at double its tempo
-  lands too late. Stronger (150 BPM, or 75) is now the peak of the megamix.
+  ended the mix after songs of 140 BPM. The cost: a song measured at double its tempo,
+  such as perhaps Stronger (150 BPM, or 75), lands too late until it is corrected.
 - **How that mix is built:** songs overlap for 4 to 30 bars (median 13), no clip is
   transposed, and the project tempo moves between 78 and 115 BPM. The incoming
   song mostly enters within its first 20%.

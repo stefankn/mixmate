@@ -20,8 +20,8 @@ async function goBack() {
   showCorrection(false);
   if (matchesOpen()) return loadMatches(true);
   chosen = null;
-  $("matches").hidden = true;
-  $("library").hidden = false;
+  showScreen();
+  if (mixOpen) loadMix(false); // the sliders or a correction may have changed it
 }
 
 async function loadMatches(fromTop) {
@@ -30,8 +30,7 @@ async function loadMatches(fromTop) {
   if (turn !== asked || path !== trail[trail.length - 1]) return;
   if (!result.track.path) return goBack(); // the file is gone
   chosen = result.track;
-  $("library").hidden = true;
-  $("matches").hidden = false;
+  showScreen();
   $("chosen-title").textContent = fullName(chosen);
   $("chosen-about").replaceChildren(tempo(chosen) + " BPM · ", ...keyLabel(chosen),
     chosen.tempoCorrected || chosen.keyCorrected ? " · " + text("corrected") : "",
@@ -61,7 +60,7 @@ function playButton() {
 }
 
 function thumbButton(value, label, m) {
-  const b = element("button", undefined, "thumb btn btn-sm btn-square aria-pressed:btn-primary");
+  const b = element("button", undefined, "thumb btn btn-sm btn-square aria-pressed:btn-neutral");
   b.append(icon(value > 0 ? "thumbs-up" : "thumbs-down"));
   b.title = label;
   b.setAttribute("aria-label", label);
@@ -127,11 +126,7 @@ function matchRow(m) {
   open.addEventListener("click", () => openMatches(t.path));
   actions.append(play, thumbButton(1, text("worksWell"), m), thumbButton(-1, text("worksBadly"), m), open);
 
-  const score = element("span", Math.round(m.score * 100) + "%", 
-    "flex items-center justify-center self-stretch rounded-field bg-[hsl(var(--hue)_75%_75%)] font-semibold text-black tabular-nums");
-  score.style.setProperty("--hue", scoreHue(m.score));
-  score.title = text("scoreTitle");
-  li.append(score, song, parts, actions);
+  li.append(scoreBadge(m.score, text("scoreTitle"), "self-stretch"), song, parts, actions);
   return li;
 }
 

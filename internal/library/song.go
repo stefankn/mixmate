@@ -62,7 +62,7 @@ var partial = regexp.MustCompile(`(?i)instrumental|a ?cappell?a|no lead`)
 
 // Partial reports whether the title says that a part of the song is missing, as
 // in an instrumental.
-func Partial(t store.Track) bool { return partial.MatchString(t.Title) }
+func Partial(title string) bool { return partial.MatchString(title) }
 
 // Songs numbers the tracks so that versions of one song, such as a radio edit
 // and an instrumental, share a number. Numbers start at 1.

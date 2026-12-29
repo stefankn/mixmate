@@ -43,7 +43,7 @@ func writeListeningTest(dir, known string, count int, tracks []store.Track, item
 	var pairs []testPair
 	add := func(suggestion bool) {
 		for _, q := range rand.Perm(len(tracks)) {
-			if used[items[q].Song] || library.Partial(tracks[q]) {
+			if used[items[q].Song] || library.Partial(tracks[q].Title) {
 				continue
 			}
 			ranked := match.Rank(items, q, w)
@@ -55,7 +55,7 @@ func writeListeningTest(dir, known string, count int, tracks []store.Track, item
 				rank := from + n
 				c := ranked[rank].Index
 				song := items[c].Song
-				if used[song] || skip[[2]int{items[q].Song, song}] || library.Partial(tracks[c]) {
+				if used[song] || skip[[2]int{items[q].Song, song}] || library.Partial(tracks[c].Title) {
 					continue
 				}
 				used[items[q].Song], used[song] = true, true

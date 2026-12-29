@@ -350,6 +350,26 @@ func (s *Store) Rate(first, second string, value int) error {
 	return nil
 }
 
+// AllRatings returns every rating, by the paths of the first and second track.
+func (s *Store) AllRatings() (map[[2]string]int, error) {
+	rows, err := s.db.Query(`SELECT a.path, b.path, value FROM ratings
+		JOIN tracks a ON a.id = first JOIN tracks b ON b.id = second`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[[2]string]int{}
+	for rows.Next() {
+		var pair [2]string
+		var value int
+		if err := rows.Scan(&pair[0], &pair[1], &value); err != nil {
+			return nil, err
+		}
+		out[pair] = value
+	}
+	return out, rows.Err()
+}
+
 // Ratings returns the ratings of tracks after the one at path first, by path.
 func (s *Store) Ratings(first string) (map[string]int, error) {
 	rows, err := s.db.Query(`SELECT b.path, value FROM ratings

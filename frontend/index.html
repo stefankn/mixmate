@@ -43,13 +43,14 @@
   <div id="find" class="flex items-center gap-4 px-5 py-3" hidden>
     <label class="input input-sm w-72 min-w-40 shrink" data-icon="search"><input id="search" type="search" data-label="searchLabel"></label>
     <div class="join shrink-0" role="group" data-label="edgeLabel">
-      <button class="btn btn-sm join-item aria-pressed:btn-primary" aria-pressed="false" data-edge="intro" data-title="introFilter" data-text="intro"></button>
-      <button class="btn btn-sm join-item aria-pressed:btn-primary" aria-pressed="false" data-edge="outro" data-title="outroFilter" data-text="outro"></button>
+      <button class="btn btn-sm join-item aria-pressed:btn-neutral" aria-pressed="false" data-edge="intro" data-title="introFilter" data-text="intro"></button>
+      <button class="btn btn-sm join-item aria-pressed:btn-neutral" aria-pressed="false" data-edge="outro" data-title="outroFilter" data-text="outro"></button>
     </div>
     <p id="hint" class="min-w-0 truncate text-base-content/70 max-md:hidden"></p>
-    <div class="join ml-auto shrink-0" role="group" data-label="viewLabel">
-      <button class="btn btn-sm join-item aria-pressed:btn-primary" data-view="list" data-icon="list" data-text="list"></button>
-      <button class="btn btn-sm join-item aria-pressed:btn-primary" data-view="map" data-icon="map" data-text="map"></button>
+    <button class="btn btn-primary btn-sm ml-auto shrink-0" data-icon="wand-sparkles" id="mix-open" data-title="mixTitle"><span class="max-md:hidden" data-text="mixTitle"></span></button>
+    <div class="join shrink-0" role="group" data-label="viewLabel">
+      <button class="btn btn-sm join-item aria-pressed:btn-neutral" data-view="list" data-icon="list" data-text="list"></button>
+      <button class="btn btn-sm join-item aria-pressed:btn-neutral" data-view="map" data-icon="map" data-text="map"></button>
     </div>
   </div>
 
@@ -133,11 +134,48 @@
   </div>
 </div>
 
+<div id="mix" class="flex min-h-0 flex-1 flex-col aria-busy:opacity-60" hidden>
+  <header class="flex items-center gap-3 px-5 py-4">
+    <button class="btn btn-sm" data-icon="arrow-left" id="mix-back" data-text="back"></button>
+    <div class="min-w-0 flex-1">
+      <h1 class="truncate text-xl font-bold" data-text="mixTitle"></h1>
+      <p id="mix-about" class="truncate text-base-content/70" role="status"></p>
+    </div>
+  </header>
+
+  <form id="mix-form" class="flex flex-wrap items-end gap-x-5 gap-y-3 border-y border-base-300 bg-base-200 px-5 py-3" novalidate>
+    <div class="join" role="group" data-label="mixKind">
+      <button type="button" class="btn btn-sm join-item aria-pressed:btn-neutral" data-megamix="false" data-title="mixNormalTitle" data-text="mixNormal"></button>
+      <button type="button" class="btn btn-sm join-item aria-pressed:btn-neutral" data-megamix="true" data-title="mixMegamixTitle" data-text="mixMegamix"></button>
+    </div>
+    <label><span data-text="mixMinutes"></span><input id="mix-minutes" class="input input-sm mt-1 block w-28 tabular-nums" inputmode="decimal" autocomplete="off"></label>
+    <label><span data-text="mixPart"></span><input id="mix-part" class="input input-sm mt-1 block w-28 tabular-nums" inputmode="numeric" autocomplete="off"></label>
+    <button class="btn btn-primary btn-sm" id="mix-make"></button>
+    <div id="mix-error" role="alert" class="alert alert-error alert-soft w-full py-2 text-base-content" data-icon="info" hidden><p id="mix-error-text"></p></div>
+  </form>
+
+  <div id="mix-scroll" class="flex-1 overflow-auto">
+    <div role="status"><div id="mix-short" class="alert alert-warning alert-soft mx-5 mt-4 text-base-content" data-icon="info" hidden><p data-text="mixTooFew"></p></div></div>
+    <div id="mix-curve-box" class="px-5 pt-4" data-title="mixCurveTitle" hidden>
+      <div id="mix-curve" class="flex h-14 items-end gap-px border-b border-base-300" aria-hidden="true"></div>
+    </div>
+    <div id="mix-story-box" class="alert alert-info alert-soft mx-5 mt-4 items-start text-base-content" data-icon="info" hidden>
+      <div id="mix-story" class="max-w-4xl space-y-1 text-pretty select-text"></div>
+    </div>
+    <div id="mix-tools" class="flex flex-wrap gap-2 px-5 py-3" hidden>
+      <button class="btn btn-sm" id="mix-lock-all" data-title="lockAllTitle"></button>
+      <button class="btn btn-ghost btn-sm" id="mix-restore" data-title="mixRestoreTitle"></button>
+    </div>
+    <ol id="mix-list" class="border-t border-base-300 empty:hidden"></ol>
+    <p id="mix-empty" class="mx-auto max-w-lg px-5 py-12 text-center text-pretty text-base-content/70" data-text="mixEmpty" hidden></p>
+  </div>
+</div>
+
 <section id="player" class="flex items-center gap-4 border-t border-base-300 bg-base-200 px-5 py-5 md:gap-6" data-label="player" hidden>
   <button id="toggle" class="btn btn-circle btn-lg btn-primary [&_svg]:size-6 [&_svg]:fill-current"></button>
   <div id="sides" class="join min-w-0 flex-2" role="group" data-label="switchTracks">
-    <button class="btn btn-sm join-item block min-w-0 flex-1 truncate aria-pressed:btn-primary" data-side="0"></button>
-    <button class="btn btn-sm join-item block min-w-0 flex-1 truncate aria-pressed:btn-primary" data-side="1"></button>
+    <button class="btn btn-sm join-item block min-w-0 flex-1 truncate aria-pressed:btn-neutral" data-side="0"></button>
+    <button class="btn btn-sm join-item block min-w-0 flex-1 truncate aria-pressed:btn-neutral" data-side="1"></button>
   </div>
   <input type="range" id="seek" class="range range-primary range-xs min-w-28 flex-1" min="0" max="1" step="0.1" value="0" data-label="position">
   <span id="time" class="min-w-24 text-right text-base-content/70 tabular-nums"></span>
@@ -191,6 +229,7 @@
 <script src="app.js"></script>
 <script src="player.js"></script>
 <script src="map.js"></script>
+<script src="mix.js"></script>
 <script src="matches.js"></script>
 </body>
 </html>

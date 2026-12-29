@@ -95,7 +95,7 @@ function drawPlayer() {
   $("seek").max = s.audio.duration || s.track.duration;
   $("seek").value = s.audio.currentTime;
   $("time").textContent = s.failed ? text("cantPlay") : clock(s.audio.currentTime) + " / " + clock(s.track.duration);
-  for (const li of document.querySelectorAll("#list li"))
+  for (const li of document.querySelectorAll("#list > li, #mix-list > li"))
     li.classList.toggle("playing", player.sides.length === 2 && li.dataset.path === player.sides[1].track.path);
 }
 

@@ -13,35 +13,27 @@ import (
 
 // printPlan plans a mix. Versions without vocals or music are left out.
 func printPlan(s *store.Store, tracks []store.Track, items []match.Item, o plan.Options) error {
-	var (
-		used    []store.Track
-		usable  []plan.Track
-		index   = map[string]int{}
-		ratings = map[[2]int]int{}
-	)
+	rated, err := s.AllRatings()
+	if err != nil {
+		return err
+	}
+	usable := make([]plan.Track, len(tracks))
+	index := map[string]int{}
 	for i, t := range tracks {
-		if library.Partial(t) {
-			continue
-		}
-		index[t.Path] = len(used)
-		used = append(used, t)
-		usable = append(usable, plan.Track{
-			Item: items[i], Duration: t.Duration,
+		index[t.Path] = i
+		usable[i] = plan.Track{
+			Item: items[i], Duration: t.Duration, Skip: library.Partial(t.Title),
 			Intro: t.Curve.Intro().Seconds > 0, Outro: t.Curve.Outro().Seconds > 0,
-		})
-	}
-	for first, t := range used {
-		rated, err := s.Ratings(t.Path)
-		if err != nil {
-			return err
-		}
-		for path, value := range rated {
-			if second, ok := index[path]; ok {
-				ratings[[2]int{first, second}] = value
-			}
 		}
 	}
-	o.Ratings = ratings
+	o.Ratings = map[[2]int]int{}
+	for pair, value := range rated {
+		first, ok1 := index[pair[0]]
+		second, ok2 := index[pair[1]]
+		if ok1 && ok2 {
+			o.Ratings[[2]int{first, second}] = value
+		}
+	}
 	p, err := plan.Make(usable, o)
 	if err != nil {
 		return err
@@ -51,7 +43,7 @@ func printPlan(s *store.Store, tracks []store.Track, items []match.Item, o plan.
 	fmt.Fprintln(out, "#\tSTART\tPLAYED\tTRACK\tDRIVE\tWANTED\tBPM\tCODE\tSCORE\tHOW")
 	total := 0.0
 	for n, step := range p.Steps {
-		t := used[step.Index]
+		t := tracks[step.Index]
 		score, how := "", ""
 		if n > 0 {
 			score, how = fmt.Sprintf("%.2f", step.Match.Score), step.Match.Transition()

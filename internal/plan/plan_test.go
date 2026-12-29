@@ -205,3 +205,116 @@ func TestWrongOptions(t *testing.T) {
 		}
 	}
 }
+
+func TestFixedTracksStay(t *testing.T) {
+	library := songs(60)
+	library[7].Skip = true // still used, because it is fixed
+	for name, part := range map[string]float64{"whole songs": 0, "parts": 90} {
+		o := options(1800)
+		o.Part = part
+		p := mustMake(t, library, o)
+		last := len(p.Steps) - 1
+		for _, n := range []int{0, 3, 4, last} {
+			i := p.Steps[n].Index
+			if n == 4 {
+				i = 7
+			}
+			o.Fixed = append(o.Fixed, Fixed{Index: i, At: p.Steps[n].Start / p.Length, Last: n == last})
+		}
+		for o.Variation = range uint64(4) {
+			p = mustMake(t, library, o)
+			for k, n := range []int{0, 3, 4, len(p.Steps) - 1} {
+				if p.Steps[n].Index != o.Fixed[k].Index {
+					t.Errorf("%s, variation %d: a fixed track is not at %d", name, o.Variation, n+1)
+				}
+			}
+		}
+		// Fixed tracks are kept in a mix that is too short for them.
+		o.Length = 200
+		if p = mustMake(t, library, o); len(p.Steps) != 4 || p.Short {
+			t.Errorf("%s: got %d songs in a short mix", name, len(p.Steps))
+		}
+	}
+}
+
+func TestFixedTracksWithoutAllowedTransitions(t *testing.T) {
+	library := songs(4)
+	o := options(720)
+	o.Fixed = []Fixed{{Index: 2, At: 0.5}, {Index: 1, At: 0.7, Last: true}}
+	o.Ratings = map[[2]int]int{}
+	for i := range library {
+		for j := range library {
+			o.Ratings[[2]int{i, j}] = -1
+		}
+	}
+	p := mustMake(t, library, o)
+	if n := len(p.Steps); n < 2 || p.Steps[n-1].Index != 1 || p.Steps[n-2].Index != 2 {
+		t.Errorf("got %+v", p.Steps)
+	}
+}
+
+func TestVariation(t *testing.T) {
+	library := songs(60)
+	o := options(1800)
+	first := mustMake(t, library, o)
+	o.Variation = 1
+	second := mustMake(t, library, o)
+	if reflect.DeepEqual(first, second) {
+		t.Error("another variation gave the same plan")
+	}
+	if !reflect.DeepEqual(second, mustMake(t, library, o)) {
+		t.Error("the same variation gave another plan")
+	}
+}
+
+func TestArrangeAndChoices(t *testing.T) {
+	library := songs(60)
+	library[5].Skip = true
+	o := options(1800)
+	made := mustMake(t, library, o)
+	var tracks []int
+	for _, s := range made.Steps {
+		tracks = append(tracks, s.Index)
+	}
+	p := Arrange(library, tracks, o)
+	if p.Length != made.Length || !reflect.DeepEqual(p.Steps[3].Match, made.Steps[3].Match) {
+		t.Errorf("got %+v", p)
+	}
+	if p := Arrange(library, nil, o); len(p.Steps) != 0 || p.Length != 0 {
+		t.Errorf("an empty mix gave %+v", p)
+	}
+	for at := range tracks {
+		choices := Choices(library, tracks, at, o)
+		if len(choices) != 60-len(tracks)-1 {
+			t.Errorf("%d choices", len(choices))
+		}
+		for _, c := range choices {
+			if c.Index == 5 || (c.Before == 0) != (at == 0) || (c.After == 0) != (at == len(tracks)-1) {
+				t.Errorf("at %d: got %+v", at, c)
+			}
+		}
+	}
+	if best := Choices(library, tracks, 4, o)[0]; math.Abs(library[best.Index].Loudness-library[tracks[4]].Loudness) > 10 {
+		t.Error("the best choice does not fit the build-up")
+	}
+}
+
+func BenchmarkMake(b *testing.B) {
+	for _, n := range []int{100, 1000, 3000} {
+		library := songs(n)
+		r := rand.New(rand.NewPCG(5, 6))
+		for i := range library {
+			library[i].Embedding = make([]float32, 1280)
+			for j := range library[i].Embedding {
+				library[i].Embedding[j] = r.Float32()
+			}
+		}
+		b.Run(fmt.Sprint(n), func(b *testing.B) {
+			for b.Loop() {
+				if _, err := Make(library, options(3600)); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}

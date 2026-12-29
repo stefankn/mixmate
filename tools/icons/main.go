@@ -25,8 +25,8 @@ var lucide = download.Asset{
 }
 
 var names = []string{
-	"arrow-down", "arrow-left", "arrow-up", "chevron-down", "folder-open", "folder-search", "info", "languages", "list", "list-music", "map", "pause", "pencil", "play",
-	"refresh-cw", "rotate-ccw", "search", "thumbs-down", "thumbs-up", "x",
+	"arrow-down", "arrow-left", "arrow-up", "chevron-down", "folder-open", "folder-search", "grip-vertical", "info", "languages", "list", "list-music", "lock", "lock-open", "map", "pause", "pencil", "play",
+	"refresh-cw", "replace", "rotate-ccw", "search", "thumbs-down", "thumbs-up", "wand-sparkles", "x",
 }
 
 func main() {

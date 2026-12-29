@@ -181,21 +181,30 @@ func (a *App) Matches(path string) MatchList {
 		a.report("ratings-read", err)
 	}
 	o := a.Options()
-	for _, m := range match.Rank(s.items, query, match.Weights{Sound: o.Sound, Key: o.Key, Tempo: o.Tempo, Energy: o.Energy}) {
+	for _, m := range match.Rank(s.items, query, o.weights()) {
 		if o.BlendOnly && !m.Blends() {
 			continue
 		}
-		row := s.rows[m.Index]
-		from, to, factor := m.Tempos()
-		list.Matches = append(list.Matches, MatchRow{
-			Track: row, Score: m.Score, Sound: m.Sound, Key: m.Key, Tempo: m.Tempo, Energy: m.Energy,
-			From: from, To: to, Factor: factor, Stretch: m.Stretch, Blends: m.Blends(), Shift: m.Shift, Rating: ratings[row.Path],
-		})
+		row := s.matchRow(m)
+		row.Rating = ratings[row.Track.Path]
+		list.Matches = append(list.Matches, row)
 		if len(list.Matches) == mostMatches {
 			break
 		}
 	}
 	return list
+}
+
+func (s *shelf) matchRow(m match.Match) MatchRow {
+	from, to, factor := m.Tempos()
+	return MatchRow{
+		Track: s.rows[m.Index], Score: m.Score, Sound: m.Sound, Key: m.Key, Tempo: m.Tempo, Energy: m.Energy,
+		From: from, To: to, Factor: factor, Stretch: m.Stretch, Blends: m.Blends(), Shift: m.Shift,
+	}
+}
+
+func (o Options) weights() match.Weights {
+	return match.Weights{Sound: o.Sound, Key: o.Key, Tempo: o.Tempo, Energy: o.Energy}
 }
 
 // Place is where a track is on the map, from 0 to 1 on both axes.

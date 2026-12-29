@@ -6,10 +6,13 @@
   logs: false;
 }
 
-/* DaisyUI's light and dark themes, with Mixmate's own accent. */
+/* DaisyUI's light and dark themes, with Mixmate's own accent. Neutral marks what is
+   switched on; DaisyUI's own is nearly black in both themes. */
 :root {
   --color-primary: #c2185b;
   --color-primary-content: #ffffff;
+  --color-neutral: #566272;
+  --color-neutral-content: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root {
