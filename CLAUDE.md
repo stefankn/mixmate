@@ -79,8 +79,8 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
 - **Pink (primary) is for actions, neutral for what is switched on**, such as the kind of
   mix, a lock or a filter: `aria-pressed:btn-neutral`. `styles/app.css` sets
   neutral to a grey, because DaisyUI's is too heavy in light mode and invisible in dark. The
-  bars in rows are grey too; only the build-up of a mix is pink. Blue (secondary) is for
-  outros.
+  bars in rows are grey too; only the build-up of a mix is pink. Intros are pink and outros
+  blue (secondary), in their labels and in the waveform.
 - **Use DaisyUI's components** where they fit, following the skill in `.claude/skills`:
   `alert` for messages, `collapse` for sections that open and close. The scale of the
   percentages and the colours of the keys are fixed on purpose.
@@ -162,7 +162,9 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   per song: it depends too much on the limits. "Vocals" includes backing and synthetic
   voices. The licence is the same as the style model's, so it ships with the same credit.
 - **The waveform** is the average level (RMS) in 1,000 parts of a track, stored by the
-  analysis. It is grey, on the same timeline as the vocals. A click plays from there and
+  analysis. It is grey, on the same timeline as the vocals. The intro and outro are tinted
+  at Stefan's request, only where the track has that label; the edges are accurate to
+  about 2 seconds. A click plays from there and
   keeps the other track in the player. Match rows have no waveform, to keep them calm.
 - **Matches show the total score as a percentage**, in place of the rank number, at
   Stefan's request. It is relative: sound and energy are ranked within the library.

@@ -49,16 +49,22 @@ const vocalLevels = [
   ["vocalsYes", "h-full bg-base-content/60"],
 ];
 
-// drawCourse shows the waveform of the chosen track and which parts have vocals. A
-// track that was analysed by an older version may miss them.
+// drawCourse shows the waveform of the chosen track, with its intro and outro in the
+// colours of their labels, and which parts have vocals. A track that was analysed by an
+// older version may miss them.
 function drawCourse(levels, parts) {
   $("timeline").hidden = $("vocals-legend").hidden = !parts.length;
   $("waveform").classList.toggle("hidden", !levels.length);
   $("waveform").setAttribute("viewBox", `0 -100 ${levels.length || 1} 200`);
   // Along the top and back along the bottom; the 1 leaves a thin line in silence.
   const edge = levels.map((level, i) => [i + 0.5, Math.max(1, level)]);
-  $("waveform").firstElementChild.setAttribute("d", levels.length ?
-    "M" + [...edge.map(([x, y]) => `${x} ${-y}`), ...edge.reverse().map(([x, y]) => `${x} ${y}`)].join("L") + "Z" : "");
+  const outline = part => part.length < 2 ? "" :
+    "M" + [...part.map(([x, y]) => `${x} ${-y}`), ...part.reverse().map(([x, y]) => `${x} ${y}`)].join("L") + "Z";
+  const points = seconds => Math.round(seconds / chosen.duration * levels.length) || 0;
+  const start = points(chosen.intro.seconds), end = levels.length - points(chosen.outro.seconds);
+  // Neighbouring parts share a point, so there is no gap between them.
+  const shapes = [start ? edge.slice(0, start + 1) : [], edge.slice(start, end + 1), end < levels.length ? edge.slice(end) : []];
+  shapes.forEach((part, i) => $("waveform").children[i].setAttribute("d", outline(part)));
   const about = p => clock(p.start) + "–" + clock(p.end) + ": " + text(vocalLevels[p.level][0]);
   $("vocals-bar").setAttribute("aria-label", parts.map(about).join(", "));
   $("vocals-bar").replaceChildren(...parts.map(p => {
