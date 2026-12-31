@@ -136,12 +136,14 @@ function drawMix() {
 const findMixRow = path => [...$("mix-list").children].find(li => li.dataset.path === path);
 
 // curveBar is one track in the build-up: as wide as it plays, as high as its
-// energy and tempo.
-function curveBar(step) {
-  const bar = element("span", undefined, "min-w-px rounded-t-xs bg-primary/60 hover:bg-primary");
+// energy and tempo. Its tooltip points inwards near the sides, to stay in the window.
+function curveBar(step, n, all) {
+  const place = (n + 0.5) / all.length;
+  const side = place < 1 / 3 ? "tooltip-start" : place > 2 / 3 ? "tooltip-end" : "tooltip-center";
+  const bar = element("span", undefined, "tooltip tooltip-bottom pointer-events-auto min-w-px rounded-t-xs bg-primary/60 hover:bg-primary " + side);
   bar.style.flex = step.played + " 1 0";
   bar.style.height = Math.round(8 + step.drive * 92) + "%";
-  bar.title = clock(step.start) + " " + fullName(step.match.track);
+  bar.dataset.tip = clock(step.start) + " " + fullName(step.match.track);
   bar.addEventListener("click", () => findMixRow(step.match.track.path).scrollIntoView({ block: "center", behavior: "smooth" }));
   return bar;
 }

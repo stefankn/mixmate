@@ -163,8 +163,10 @@
 
   <div id="mix-scroll" class="flex-1 overflow-auto">
     <div role="status"><div id="mix-short" class="alert alert-warning alert-soft mx-5 mt-4 text-base-content" data-icon="info" hidden><p data-text="mixTooFew"></p></div></div>
-    <div id="mix-curve-box" class="px-5 pt-4" data-title="mixCurveTitle" hidden>
-      <div id="mix-curve" class="flex h-14 items-end gap-px border-b border-base-300" aria-hidden="true"></div>
+    <div id="mix-curve-box" class="relative mx-5 mt-4" hidden>
+      <!-- Behind the bars, so that its title never shows together with their tooltips. -->
+      <div class="absolute inset-0" data-title="mixCurveTitle"></div>
+      <div id="mix-curve" class="pointer-events-none relative flex h-14 items-end gap-px border-b border-base-300" aria-hidden="true"></div>
     </div>
     <div id="mix-story-box" class="alert alert-info alert-soft mx-5 mt-4 items-start text-base-content" data-icon="info" hidden>
       <div id="mix-story" class="max-w-4xl space-y-1 text-pretty select-text"></div>
