@@ -208,7 +208,7 @@ func TestTexts(t *testing.T) {
 		t.Errorf("the languages differ or repeat a name:\n%v\n%v", nl, en)
 	}
 	used := regexp.MustCompile(`data-(?:text|label|title)="([\w-]+)"|\btext\("([\w-]+)"`)
-	for _, file := range []string{"index.html", "app.js", "matches.js", "map.js", "mix.js", "player.js"} {
+	for _, file := range []string{"index.html", "app.js", "matches.js", "map.js", "mix.js", "player.js", "projects.js"} {
 		for _, m := range used.FindAllStringSubmatch(read(file), -1) {
 			if name := m[1] + m[2]; !slices.Contains(en, name) {
 				t.Errorf("%s uses the unknown text %q", file, name)
@@ -223,7 +223,7 @@ func TestIDsInPage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, file := range []string{"icons.js", "texts.js", "app.js", "player.js", "map.js", "mix.js", "matches.js"} {
+	for _, file := range []string{"icons.js", "texts.js", "app.js", "player.js", "map.js", "mix.js", "projects.js", "matches.js"} {
 		if !strings.Contains(string(page), `<script src="`+file+`"></script>`) {
 			t.Errorf("the page does not load %s", file)
 		}

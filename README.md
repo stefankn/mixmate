@@ -19,7 +19,8 @@ Your music stays on your computer and is never changed.
 
 ## What it does
 
-- **Folders:** uses the tracks from one or more folders together.
+- **Projects:** each project has its own music folders and its own mix. Tracks from all its
+  folders are used together.
 - **Matches:** ranks the other tracks by sound, key, tempo and energy.
 - **Preview:** plays two tracks and switches between them, so you can hear if they fit.
 - **Plan a mix:** picks and orders tracks for a mix or megamix of the length you choose,

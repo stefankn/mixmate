@@ -80,6 +80,24 @@ CREATE TABLE curves ( -- how a track develops; little-endian float32, evenly spa
 ALTER TABLE curves ADD COLUMN vocals BLOB NOT NULL DEFAULT x''; -- raw scores of the vocal classifier, one per patch
 `, `
 ALTER TABLE curves ADD COLUMN waveform BLOB NOT NULL DEFAULT x''; -- levels for drawing, evenly spaced
+`, `
+CREATE TABLE projects (
+	id      INTEGER PRIMARY KEY AUTOINCREMENT, -- never used again after deleting
+	name    TEXT NOT NULL,
+	folders TEXT NOT NULL,              -- a JSON list of paths
+	mix     TEXT NOT NULL DEFAULT '',   -- JSON, written by the app
+	opened  INTEGER NOT NULL DEFAULT 0, -- the highest was opened last
+	tracks  INTEGER NOT NULL DEFAULT 0, -- when it was last open
+	length  REAL NOT NULL DEFAULT 0     -- of the mix, in seconds
+);
+-- Versions without projects had one list of folders and one mix; 0.1.0 had one
+-- folder. The app adds the name.
+INSERT INTO projects (name, folders, mix, opened)
+SELECT '', folders, COALESCE((SELECT value FROM settings WHERE name = 'mix'), ''), 1
+FROM (SELECT COALESCE(
+	(SELECT value FROM settings WHERE name = 'folders' AND value != ''),
+	(SELECT json_array(value) FROM settings WHERE name = 'folder' AND value != '')) AS folders)
+WHERE folders IS NOT NULL AND folders != '[]';
 `,
 }
 

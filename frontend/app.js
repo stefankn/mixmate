@@ -155,14 +155,16 @@ function progressText(s) {
   return text("analysed", s.done, s.total);
 }
 
-// showScreen shows the matches, the mix or the library. The matches of a track in
-// the mix lie on top of it, so Back returns to the mix.
-let hasFolder = false;
-function showScreen(folder = hasFolder) {
-  hasFolder = folder;
-  $("matches").hidden = !matchesOpen() || !chosen;
-  $("mix").hidden = !mixOpen || !$("matches").hidden;
-  $("library").hidden = !hasFolder || mixOpen || !$("matches").hidden;
+// showScreen shows the projects, or the matches, the mix or the library of the open
+// project. The matches of a track in the mix lie on top of it, so Back returns to the
+// mix. Without projects there is only the welcome screen.
+function showScreen() {
+  const list = projects.length > 0 && (projectsOpen || !project), inside = project !== 0 && !list;
+  $("welcome").hidden = list || inside;
+  $("projects").hidden = !list;
+  $("matches").hidden = !inside || !matchesOpen() || !chosen;
+  $("mix").hidden = !inside || !mixOpen || !$("matches").hidden;
+  $("library").hidden = !inside || mixOpen || !$("matches").hidden;
 }
 
 // drawFolders lists the folders in their window. The rows stay while the folders are
@@ -208,12 +210,15 @@ function show(s) {
     if (mixOpen) loadMix(false);
     drawPlayer();
   }
+  if (s.project !== project) resetProject();
+  project = s.project;
+  projects = s.projects;
+  drawProjects();
+  showScreen();
   const some = s.folders.length > 0, trouble = s.folders.filter(f => f.problem.code);
-  $("welcome").hidden = some;
-  showScreen(some);
-  if (!some) $("folders").close();
+  $("name").textContent = $("name").title = s.name;
+  $("no-folders").hidden = some;
   // One folder shows its path, several only their names.
-  $("name").textContent = s.folders.length === 1 ? s.folders[0].name : text("folderCount", s.folders.length);
   $("folder").textContent = s.folders.map(f => s.folders.length === 1 ? f.path : f.name).join(", ");
   $("folder").title = s.folders.map(f => f.path).join("\n");
   $("summary").textContent = s.tracks.length ? text("ready", s.tracks.length) : "";
@@ -222,7 +227,7 @@ function show(s) {
   $("folders-progress").textContent = s.problem.code ? text(s.problem.code) : s.busy || s.halted ? progressText(s) : "";
   drawFolders(s.folders);
 
-  $("scan").hidden = s.busy || s.halted;
+  $("scan").hidden = !some || s.busy || s.halted;
   $("progress").hidden = !(s.busy || s.halted);
   $("progress-text").textContent = progressText(s);
   $("bar").hidden = !s.busy;
@@ -291,6 +296,9 @@ for (const b of document.querySelectorAll("[data-about]"))
     $("about-licenses").querySelector("pre").textContent = licenses;
     $("about").showModal();
   });
+
+for (const b of document.querySelectorAll("[data-close]"))
+  b.addEventListener("click", () => b.closest("dialog").close());
 
 // Links open in the browser; in the app they would replace the page.
 $("about").addEventListener("click", e => {

@@ -25,8 +25,10 @@ and findings here; keep the plan in line with them.
   above the matches of a track, with a waveform. Stefan likes the vocals; the
   waveform still has to be tried. Matching and planning do not
   use it yet.
-- Extra, requested by Stefan on 31 December 2026: several folders used together. Built;
-  Stefan still has to try the window with folders and see how it looks.
+- Extra, requested by Stefan on 31 December 2026: several folders used together. Done;
+  Stefan checked the window with folders.
+- Extra, requested by Stefan on 31 December 2026: projects. Built; Stefan still has to try
+  the screen and see how it looks.
 
 ## Commands
 
@@ -122,17 +124,28 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   the model; the Windows zip also has it next to the app. The model may only
   be shared unchanged, with credit and non-commercially: its website says CC BY-NC-SA
   4.0, the licence file next to it CC BY-NC-ND 4.0.
-- **All folders are one collection** for the matches, the map and the planner. They are the
-  setting `folders`; the setting `folder` of version 0.1.0 is only read if that is missing.
+- **A project is a name, its folders and one mix** (`projects.go`, `frontend/projects.js`).
+  The analysis, ratings, corrections and options are shared by all projects. There is one mix
+  per project; for another version the user duplicates the project. Only the open project is
+  analysed. The app opens the project used last, and the first folder makes the first
+  project, so someone with one project hardly notices them. The number of tracks and the
+  length of the mix in the list are saved when a project was last open. A pencil next to the
+  name in the header, visible on hover and keyboard focus, renames the open project. The
+  list shows the tracks and the mix in coloured badges, at Stefan's request: blue for tracks,
+  green for a mix and yellow without one.
+- **The settings `folder`, `folders` and `mix` are from before projects.** The migration that
+  makes the table `projects` turns them into one project, once. They no longer count.
+- **All folders of a project are one collection** for the matches, the map and the planner.
   Removing a folder keeps everything in the database. There is no switch to turn a folder
-  off, because removing and adding it again does the same; Stefan agreed. Projects, each with
-  its own folders and mix, are an idea for later. `cmd/analyze` still takes one folder.
+  off, because removing and adding it again does the same; Stefan agreed. `cmd/analyze` still
+  takes one folder.
 - **A folder that gives no music does not stop the others.** Its row in the window with
   folders says why and the header links to it. The page only shows an alert if there are no
   tracks at all.
-- **The header shows the full folder path** if there is one folder, at Stefan's request. With
-  more it shows their names, and the window with folders has the paths. These are the
-  exceptions to the plan's rule of showing no file paths.
+- **The full folder path shows if a project has one folder**, at Stefan's request: under the
+  name of the project in the header, and in the list of projects. With more folders both show
+  only their names, and the window with folders has the paths. These are the exceptions to
+  the plan's rule of showing no file paths.
 - **English is the default language, Dutch the other**, chosen by Stefan. All text
   is in `frontend/texts.js`, in both languages; HTML refers to it with
   `data-text`, `data-label` and `data-title`, JavaScript with `text("name")`. Go
@@ -212,7 +225,7 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   normal track is used. A thumbs down is never used, a song never repeats, and if
   there are too few songs the mix is shorter. All weights are first guesses. It
   chooses songs and their order, not which part to play.
-- **The mix screen** (`mix.go`, `frontend/mix.js`) saves the mix as the setting `mix`
+- **The mix screen** (`mix.go`, `frontend/mix.js`) saves the mix in its project
   after every change. A new plan keeps locked tracks at about the same time in the mix,
   and leaves removed ones out until the user allows them again. Moving or replacing a
   track locks it. Tracks that are not in the library now stay in the mix as "Not

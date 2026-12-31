@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"io/fs"
 	"maps"
@@ -34,6 +33,8 @@ type App struct {
 
 	mu          sync.Mutex // guards the fields below
 	language    string
+	project     int64              // the open one, 0 if there is none
+	name        string             // of the project
 	folders     []string           // in the order they were added
 	trouble     map[string]Problem // folders that give no music, by path
 	busy        bool
@@ -83,6 +84,9 @@ type About struct {
 // State is everything the interface shows.
 type State struct {
 	Language string    `json:"language"`
+	Project  int64     `json:"project"`  // the open one, 0 if there is none
+	Name     string    `json:"name"`     // of the open project
+	Projects []Project `json:"projects"` // the one opened last first
 	Folders  []Folder  `json:"folders"`
 	Busy     bool      `json:"busy"`
 	Done     int       `json:"done"`
@@ -109,7 +113,7 @@ func (a *App) open(database string) {
 		return
 	}
 	a.store = s
-	folders, err := savedFolders(s)
+	projects, err := loadProjects(s)
 	language, err2 := s.Setting("language")
 	corrections, err3 := s.Corrections()
 	if err := errors.Join(err, err2, err3); err != nil {
@@ -122,38 +126,11 @@ func (a *App) open(database string) {
 		a.language = language
 	}
 	a.mu.Unlock()
-	if len(folders) > 0 {
+	if len(projects) > 0 {
 		a.control.Lock()
 		defer a.control.Unlock()
-		a.start(folders)
+		a.enter(projects[0])
 	}
-}
-
-// savedFolders reads the folders. Versions up to 0.1.0 had one, in the setting
-// "folder".
-func savedFolders(s *store.Store) ([]string, error) {
-	saved, err := s.Setting("folders")
-	if err != nil {
-		return nil, err
-	}
-	if saved != "" {
-		var folders []string
-		err := json.Unmarshal([]byte(saved), &folders)
-		return folders, err
-	}
-	folder, err := s.Setting("folder")
-	if err != nil || folder == "" {
-		return nil, err
-	}
-	return []string{filepath.Clean(folder)}, nil
-}
-
-func (a *App) saveFolders(folders []string) error {
-	data, err := json.Marshal(folders)
-	if err != nil {
-		return err
-	}
-	return a.store.SetSetting("folders", string(data))
 }
 
 func (a *App) close() {
@@ -165,23 +142,37 @@ func (a *App) close() {
 	}
 }
 
-// AddFolder asks for a music folder, adds it to the library and analyses it.
-func (a *App) AddFolder() {
+// askFolder lets the user choose a folder. It reports false without one.
+func (a *App) askFolder() (string, bool) {
 	folder, err := a.pick(folderTitles[a.currentLanguage()])
 	if err != nil {
 		a.report("folder-dialog", err)
-		return
+		return "", false
 	}
 	if folder == "" || a.store == nil {
+		return "", false
+	}
+	return filepath.Clean(folder), true
+}
+
+// AddFolder asks for a music folder, adds it to the project and analyses it. Without
+// an open project it makes one.
+func (a *App) AddFolder() {
+	folder, ok := a.askFolder()
+	if !ok {
 		return
 	}
-	folder = filepath.Clean(folder)
 	a.control.Lock()
 	defer a.control.Unlock()
+	project := a.currentProject()
+	if project == 0 {
+		a.create(folder)
+		return
+	}
 	folders := a.currentFolders()
 	if !slices.Contains(folders, folder) {
 		folders = append(folders, folder)
-		if err := a.saveFolders(folders); err != nil {
+		if err := a.store.SetFolders(project, folders); err != nil {
 			a.report("folder-save", err)
 			return
 		}
@@ -189,7 +180,7 @@ func (a *App) AddFolder() {
 	a.start(folders)
 }
 
-// RemoveFolder takes a folder out of the library. What is known about its tracks
+// RemoveFolder takes a folder out of the project. What is known about its tracks
 // stays in the database, for when the folder is added again.
 func (a *App) RemoveFolder(path string) {
 	if a.store == nil {
@@ -203,7 +194,7 @@ func (a *App) RemoveFolder(path string) {
 		return
 	}
 	folders = slices.Delete(folders, at, at+1)
-	if err := a.saveFolders(folders); err != nil {
+	if err := a.store.SetFolders(a.currentProject(), folders); err != nil {
 		a.report("folder-save", err)
 		return
 	}
@@ -224,6 +215,7 @@ func (a *App) RemoveFolder(path string) {
 		a.busy, a.halted, a.problem = false, false, Problem{}
 	}
 	a.mu.Unlock()
+	a.remember()
 	a.emit()
 	if busy && len(folders) > 0 { // go on with the other folders
 		a.start(folders)
@@ -288,10 +280,21 @@ func (a *App) About() About { return a.about }
 // State returns what to show now.
 func (a *App) State() State {
 	language := a.currentLanguage()
+	var projects []store.Project
+	var err error
+	if a.store != nil {
+		projects, err = a.store.Projects()
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	s := State{Language: language, Folders: []Folder{}, Busy: a.busy, Done: a.done, Total: a.total, Halted: a.halted,
-		Problem: a.problem, Failures: []Failure{}}
+	s := State{Language: language, Project: a.project, Name: a.name, Projects: []Project{}, Folders: []Folder{},
+		Busy: a.busy, Done: a.done, Total: a.total, Halted: a.halted, Problem: a.problem, Failures: []Failure{}}
+	if err != nil && s.Problem.Code == "" {
+		s.Problem = Problem{"library-read", err.Error()}
+	}
+	for _, p := range projects {
+		s.Projects = append(s.Projects, describeProject(p))
+	}
 	for _, path := range a.folders {
 		f := Folder{Path: path, Name: filepath.Base(path), Problem: a.trouble[path]}
 		for p := range a.tracks {
@@ -400,6 +403,7 @@ func (a *App) run(ctx context.Context, folders []string) Problem {
 	a.mu.Lock()
 	a.tracks, a.failures, a.trouble, a.total, a.shelf = tracks, failures, trouble, len(todo), nil
 	a.mu.Unlock()
+	defer a.remember()
 	a.emit()
 
 	if len(todo) == 0 || ctx.Err() != nil {

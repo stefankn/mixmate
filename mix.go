@@ -86,7 +86,8 @@ var (
 
 // Mix returns the saved mix. Tracks that are not in the library now are marked.
 func (a *App) Mix() Mix {
-	return a.describeMix(a.savedMix(), a.current())
+	s, project := a.opened()
+	return a.describeMix(a.savedMix(project), s)
 }
 
 // MakeMix plans a mix around the locked tracks of the one before. Asking again
@@ -95,7 +96,8 @@ func (a *App) MakeMix(o MixOptions) (Mix, error) {
 	if !(o.Minutes >= leastMinutes && o.Minutes <= mostMinutes) || !(o.Part >= leastPart && o.Part <= mostPart) {
 		return Mix{}, errMixOptions
 	}
-	s, old := a.current(), a.savedMix()
+	s, project := a.opened()
+	old := a.savedMix(project)
 	next := savedMix{Options: o, Removed: old.Removed}
 	if o == old.Options && len(old.Tracks) > 0 {
 		next.Variation = old.Variation + 1
@@ -139,7 +141,7 @@ func (a *App) MakeMix(o MixOptions) (Mix, error) {
 	for _, n := range slices.Sorted(maps.Keys(missing)) {
 		next.Tracks = slices.Insert(next.Tracks, min(n, len(next.Tracks)), missing[n])
 	}
-	return a.keepMix(next, s)
+	return a.keepMix(next, s, project)
 }
 
 // ChangeMix saves the mix as the user arranged it: the tracks in their new order
@@ -147,7 +149,8 @@ func (a *App) MakeMix(o MixOptions) (Mix, error) {
 // the rest. Tracks that were in the mix already may stay, even if they are missing
 // or another version of a song came back.
 func (a *App) ChangeMix(tracks []MixTrack, removed []string) (Mix, error) {
-	s, m := a.current(), a.savedMix()
+	s, project := a.opened()
+	m := a.savedMix(project)
 	old, seen, songs := map[string]bool{}, map[string]bool{}, map[int]string{}
 	for _, t := range m.Tracks {
 		old[t.Path] = true
@@ -174,13 +177,14 @@ func (a *App) ChangeMix(tracks []MixTrack, removed []string) (Mix, error) {
 		}
 	}
 	m.Tracks, m.Removed = tracks, removed
-	return a.keepMix(m, s)
+	return a.keepMix(m, s, project)
 }
 
 // MixChoices returns the tracks that could replace the one at path in the mix,
 // best first.
 func (a *App) MixChoices(path string) []MixChoice {
-	s, m, out := a.current(), a.savedMix(), []MixChoice{}
+	s, project := a.opened()
+	m, out := a.savedMix(project), []MixChoice{}
 	var tracks []int
 	for _, t := range m.Tracks {
 		if i, ok := s.index[t.Path]; ok {
@@ -198,27 +202,36 @@ func (a *App) MixChoices(path string) []MixChoice {
 	return out
 }
 
-func (a *App) savedMix() savedMix {
+// opened returns the shelf and the id of the open project. Together, so that a mix
+// ends up in its own project if the user opens another one in the meantime.
+func (a *App) opened() (*shelf, int64) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.shelved(), a.project
+}
+
+func (a *App) savedMix(project int64) savedMix {
 	m := savedMix{Options: defaultMix}
-	if a.store == nil {
+	if a.store == nil || project == 0 {
 		return m
 	}
-	saved, err := a.store.Setting("mix")
+	saved, err := a.store.Mix(project)
 	if err != nil || saved == "" || json.Unmarshal([]byte(saved), &m) != nil {
 		return savedMix{Options: defaultMix}
 	}
 	return m
 }
 
-func (a *App) keepMix(m savedMix, s *shelf) (Mix, error) {
+func (a *App) keepMix(m savedMix, s *shelf, project int64) (Mix, error) {
 	data, err := json.Marshal(m)
 	if err != nil {
 		return Mix{}, err
 	}
-	if a.store == nil || a.store.SetSetting("mix", string(data)) != nil {
+	out := a.describeMix(m, s)
+	if a.store == nil || a.store.SetMix(project, string(data), out.Length) != nil {
 		return Mix{}, errMixSave
 	}
-	return a.describeMix(m, s), nil
+	return out, nil
 }
 
 func (a *App) describeMix(m savedMix, s *shelf) Mix {

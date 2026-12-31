@@ -202,13 +202,15 @@ func TestSeveralFolders(t *testing.T) {
 		a.RemoveFolder(folder)
 	}
 	a.Scan()
-	if s := a.State(); len(s.Folders) != 0 || len(s.Tracks) != 0 || s.Busy {
-		t.Errorf("without folders: %+v", s)
+	check = func(a *App) {
+		t.Helper()
+		if s := a.State(); s.Project == 0 || len(s.Folders) != 0 || len(s.Tracks) != 0 || s.Busy {
+			t.Errorf("without folders: %+v", s)
+		}
 	}
+	check(a)
 	a.close()
-	if s := newApp(t, database, measure).State(); len(s.Folders) != 0 {
-		t.Errorf("folders are back after a restart: %+v", s.Folders)
-	}
+	check(newApp(t, database, measure))
 }
 
 func TestRemoveFolderDuringAnalysis(t *testing.T) {
@@ -229,29 +231,6 @@ func TestRemoveFolderDuringAnalysis(t *testing.T) {
 	a.RemoveFolder(goes)
 	if s := waitFor(t, a, "result", idle); len(s.Folders) != 1 || len(s.Tracks) != 2 || s.Halted {
 		t.Errorf("got %+v", s)
-	}
-}
-
-// Version 0.1.0 had one folder.
-func TestFolderOfOldVersion(t *testing.T) {
-	database := filepath.Join(t.TempDir(), "library.db")
-	music := musicFolder(t, "a.mp3")
-	s, err := store.Open(database)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := s.SetSetting("folder", music); err != nil {
-		t.Fatal(err)
-	}
-	s.Close()
-	a := newApp(t, database, measure)
-	if s := waitFor(t, a, "result", idle); len(s.Folders) != 1 || s.Folders[0].Path != music || len(s.Tracks) != 1 {
-		t.Errorf("got %+v", s)
-	}
-	a.RemoveFolder(music)
-	a.close()
-	if s := newApp(t, database, measure).State(); len(s.Folders) != 0 {
-		t.Errorf("the old folder came back: %+v", s.Folders)
 	}
 }
 

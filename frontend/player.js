@@ -67,6 +67,14 @@ function discard(s) {
   if (s.url) URL.revokeObjectURL(s.url);
 }
 
+function clearPlayer() {
+  player.turn++;
+  player.sides.forEach(discard);
+  player.sides = [];
+  player.active = 0;
+  drawPlayer();
+}
+
 async function switchTo(active) {
   const turn = ++player.turn; // a later click wins from a slow load
   player.sides.forEach((s, i) => { if (i !== active) s.audio.pause(); });
