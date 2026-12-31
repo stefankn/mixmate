@@ -1,6 +1,6 @@
 # Mixmate
 
-A Go desktop app that analyses a local music folder and shows which tracks fit
+A Go desktop app that analyses local music folders and shows which tracks fit
 together in a megamix. Mixing itself stays in Ableton. It is for Stefan and
 friends, not for sale.
 
@@ -9,7 +9,7 @@ https://claude.ai/artifact/NMXt3wVdpuDSbHfY269PCb. Work through the steps in
 order and stop after each one so Stefan can check the result. Record decisions
 and findings here; keep the plan in line with them.
 
-## Status (29 December 2026)
+## Status (31 December 2026)
 
 - Step 1, prove the model in Go: done, on macOS and Windows.
 - Step 2, find good matches: done. Stefan agreed on 28 December 2026 that the
@@ -25,6 +25,8 @@ and findings here; keep the plan in line with them.
   above the matches of a track, with a waveform. Stefan likes the vocals; the
   waveform still has to be tried. Matching and planning do not
   use it yet.
+- Extra, requested by Stefan on 31 December 2026: several folders used together. Built;
+  Stefan still has to try the window with folders and see how it looks.
 
 ## Commands
 
@@ -120,8 +122,17 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   the model; the Windows zip also has it next to the app. The model may only
   be shared unchanged, with credit and non-commercially: its website says CC BY-NC-SA
   4.0, the licence file next to it CC BY-NC-ND 4.0.
-- **The header shows the full folder path**, at Stefan's request. It is the one
-  exception to the plan's rule of showing no file paths.
+- **All folders are one collection** for the matches, the map and the planner. They are the
+  setting `folders`; the setting `folder` of version 0.1.0 is only read if that is missing.
+  Removing a folder keeps everything in the database. There is no switch to turn a folder
+  off, because removing and adding it again does the same; Stefan agreed. Projects, each with
+  its own folders and mix, are an idea for later. `cmd/analyze` still takes one folder.
+- **A folder that gives no music does not stop the others.** Its row in the window with
+  folders says why and the header links to it. The page only shows an alert if there are no
+  tracks at all.
+- **The header shows the full folder path** if there is one folder, at Stefan's request. With
+  more it shows their names, and the window with folders has the paths. These are the
+  exceptions to the plan's rule of showing no file paths.
 - **English is the default language, Dutch the other**, chosen by Stefan. All text
   is in `frontend/texts.js`, in both languages; HTML refers to it with
   `data-text`, `data-label` and `data-title`, JavaScript with `text("name")`. Go
@@ -168,7 +179,7 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
   keeps the other track in the player. Match rows have no waveform, to keep them calm.
 - **Matches show the total score as a percentage**, in place of the rank number, at
   Stefan's request. It is relative: sound and energy are ranked within the library.
-  The explanation in the menu says so. Its background runs from red (40%)
+  The explanation in the menu says so, and that it can change with the folders. Its background runs from red (40%)
   through orange (60%) to green (80%). In the Pop folder the best match has a median
   of 85%, the tenth 74% and the fiftieth 45%.
 - **The play button of a track is left of its waveform**, in solid pink, because Stefan
@@ -204,7 +215,8 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
 - **The mix screen** (`mix.go`, `frontend/mix.js`) saves the mix as the setting `mix`
   after every change. A new plan keeps locked tracks at about the same time in the mix,
   and leaves removed ones out until the user allows them again. Moving or replacing a
-  track locks it. Asking again with the same options gives a variation: small random
+  track locks it. Tracks that are not in the library now stay in the mix as "Not
+  available", for when their folder is back; a new plan keeps only the locked ones. Asking again with the same options gives a variation: small random
   bonuses per transition, the same for the same number. It uses the ratings
   and corrections. Its row buttons only have icons, with a label in `title` and
   `aria-label`. Dragging uses pointer events, because the windows on Mac and Windows

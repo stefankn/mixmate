@@ -165,6 +165,41 @@ function showScreen(folder = hasFolder) {
   $("library").hidden = !hasFolder || mixOpen || !$("matches").hidden;
 }
 
+// drawFolders lists the folders in their window. The rows stay while the folders are
+// the same, so an analysis that counts on does not disturb a click.
+let foldersDrawn = "";
+function drawFolders(folders) {
+  const list = $("folder-list"), now = JSON.stringify([folders.map(f => f.path), language]);
+  if (now !== foldersDrawn) {
+    foldersDrawn = now;
+    list.replaceChildren(...folders.map(f => {
+      const li = element("li", undefined, "flex items-center gap-3 border-b border-base-300 py-3 last:border-0"),
+        about = element("div", undefined, "min-w-0 flex-1"), remove = element("button", undefined, "btn btn-sm");
+      setButton(remove, "x", text("removeFolder"));
+      remove.setAttribute("aria-label", text("removeFolderLabel", f.name));
+      remove.addEventListener("click", async () => {
+        remove.disabled = true; // it may wait for the tracks in progress
+        try {
+          await app().RemoveFolder(f.path);
+        } finally {
+          remove.disabled = false;
+          changed();
+        }
+      });
+      const path = element("p", f.path, "text-xs wrap-anywhere text-base-content/70 select-text");
+      about.append(element("p", f.name, "truncate font-semibold"), path, element("p", undefined, "mt-1"));
+      li.append(about, remove);
+      return li;
+    }));
+  }
+  folders.forEach((f, n) => {
+    const status = list.children[n].querySelector("div > p:last-child");
+    status.textContent = f.problem.code ? text(f.problem.code) : text("ready", f.tracks);
+    status.title = f.problem.details;
+    status.classList.toggle("text-error", f.problem.code !== "");
+  });
+}
+
 function show(s) {
   if (s.language !== language) {
     setLanguage(s.language);
@@ -173,11 +208,19 @@ function show(s) {
     if (mixOpen) loadMix(false);
     drawPlayer();
   }
-  $("welcome").hidden = s.folder !== "";
-  showScreen(s.folder !== "");
-  $("name").textContent = s.name;
-  $("folder").textContent = $("folder").title = s.folder;
+  const some = s.folders.length > 0, trouble = s.folders.filter(f => f.problem.code);
+  $("welcome").hidden = some;
+  showScreen(some);
+  if (!some) $("folders").close();
+  // One folder shows its path, several only their names.
+  $("name").textContent = s.folders.length === 1 ? s.folders[0].name : text("folderCount", s.folders.length);
+  $("folder").textContent = s.folders.map(f => s.folders.length === 1 ? f.path : f.name).join(", ");
+  $("folder").title = s.folders.map(f => f.path).join("\n");
   $("summary").textContent = s.tracks.length ? text("ready", s.tracks.length) : "";
+  $("folder-trouble").hidden = !trouble.length;
+  $("folder-trouble").textContent = text("folderTrouble", trouble.length);
+  $("folders-progress").textContent = s.problem.code ? text(s.problem.code) : s.busy || s.halted ? progressText(s) : "";
+  drawFolders(s.folders);
 
   $("scan").hidden = s.busy || s.halted;
   $("progress").hidden = !(s.busy || s.halted);
@@ -193,10 +236,13 @@ function show(s) {
   setButton(cancel, s.busy ? "x" : "play", text(s.busy ? "cancel" : "resume"));
   cancel.dataset.do = s.busy ? "Cancel" : "Scan";
 
-  $("problem").hidden = !s.problem.code;
-  $("problem-text").textContent = s.problem.code ? text(s.problem.code) : "";
-  $("problem-details").textContent = s.problem.details;
-  $("problem").querySelector("details").hidden = !s.problem.details;
+  // With tracks to use, the header and the window with folders are enough to show that
+  // a folder has a problem.
+  const problem = s.problem.code || s.tracks.length || !trouble.length ? s.problem : trouble[0].problem;
+  $("problem").hidden = !problem.code;
+  $("problem-text").textContent = problem.code ? text(problem.code) : "";
+  $("problem-details").textContent = problem.details;
+  $("problem").querySelector("details").hidden = !problem.details;
 
   $("failures").hidden = !s.failures.length;
   $("failures-title").textContent = text("skipped", s.failures.length);
@@ -232,6 +278,9 @@ for (const select of document.querySelectorAll("select[data-language]"))
     await app().SetLanguage(select.value).catch(() => {}); // it still changes until a restart
     show(await app().State());
   });
+
+for (const b of document.querySelectorAll("[data-folders]"))
+  b.addEventListener("click", () => $("folders").showModal());
 
 for (const b of document.querySelectorAll("[data-about]"))
   b.addEventListener("click", async () => {

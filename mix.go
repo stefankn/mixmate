@@ -3,12 +3,16 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"math"
+	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/stefankn/mixmate/internal/library"
 	"github.com/stefankn/mixmate/internal/match"
 	"github.com/stefankn/mixmate/internal/plan"
+	"github.com/stefankn/mixmate/internal/store"
 )
 
 // MixOptions are the user's choices for planning a mix.
@@ -37,6 +41,10 @@ type Mix struct {
 // MixStep is one track in a mix. Match is the transition from the track before;
 // for the first it only has the track.
 type MixStep struct {
+	// Missing means that the track is not in the library now, for example because
+	// its drive is not connected. Then only its names and Locked are known.
+	Missing bool `json:"missing"`
+
 	Match  MatchRow `json:"match"`
 	Locked bool     `json:"locked"`
 	Start  float64  `json:"start"`  // seconds from the start of the mix
@@ -76,7 +84,7 @@ var (
 	errMixSave    = errors.New("mix-save")
 )
 
-// Mix returns the saved mix, without tracks that are no longer in the library.
+// Mix returns the saved mix. Tracks that are not in the library now are marked.
 func (a *App) Mix() Mix {
 	return a.describeMix(a.savedMix(), a.current())
 }
@@ -97,12 +105,21 @@ func (a *App) MakeMix(o MixOptions) (Mix, error) {
 	options.Variation = next.Variation
 	before := a.describeMix(old, s)
 	locked := map[string]bool{}
+	missing := map[int]MixTrack{} // locked, by position
+	last := -1
 	for n, step := range before.Steps {
-		if step.Locked {
+		if !step.Missing {
+			last = n
+		} else if step.Locked {
+			missing[n] = MixTrack{step.Match.Track.Path, true}
+		}
+	}
+	for n, step := range before.Steps {
+		if step.Locked && !step.Missing {
 			path := step.Match.Track.Path
 			locked[path] = true
 			options.Fixed = append(options.Fixed, plan.Fixed{
-				Index: s.index[path], At: step.Start / before.Length, Last: n > 0 && n == len(before.Steps)-1,
+				Index: s.index[path], At: step.Start / before.Length, Last: n > 0 && n == last,
 			})
 		}
 	}
@@ -118,20 +135,43 @@ func (a *App) MakeMix(o MixOptions) (Mix, error) {
 		path := s.rows[step.Index].Path
 		next.Tracks = append(next.Tracks, MixTrack{path, locked[path]})
 	}
+	// Locked tracks that are missing keep their place for when they are back.
+	for _, n := range slices.Sorted(maps.Keys(missing)) {
+		next.Tracks = slices.Insert(next.Tracks, min(n, len(next.Tracks)), missing[n])
+	}
 	return a.keepMix(next, s)
 }
 
 // ChangeMix saves the mix as the user arranged it: the tracks in their new order
-// and those taken out.
+// and those taken out. New tracks must be in the library, and be another song than
+// the rest. Tracks that were in the mix already may stay, even if they are missing
+// or another version of a song came back.
 func (a *App) ChangeMix(tracks []MixTrack, removed []string) (Mix, error) {
 	s, m := a.current(), a.savedMix()
-	songs := map[int]bool{}
+	old, seen, songs := map[string]bool{}, map[string]bool{}, map[int]string{}
+	for _, t := range m.Tracks {
+		old[t.Path] = true
+	}
 	for _, t := range tracks {
 		i, ok := s.index[t.Path]
-		if !ok || songs[s.items[i].Song] {
+		if seen[t.Path] || !ok && !old[t.Path] {
 			return Mix{}, errMixTracks
 		}
-		songs[s.items[i].Song] = true
+		seen[t.Path] = true
+		if !ok {
+			continue
+		}
+		song := s.items[i].Song
+		if other, twice := songs[song]; twice && !(old[t.Path] && old[other]) {
+			return Mix{}, errMixTracks
+		}
+		songs[song] = t.Path
+	}
+	// The interface doesn't know about removed tracks that are missing.
+	for _, path := range m.Removed {
+		if _, ok := s.index[path]; !ok && !slices.Contains(removed, path) {
+			removed = append(removed, path)
+		}
 	}
 	m.Tracks, m.Removed = tracks, removed
 	return a.keepMix(m, s)
@@ -189,26 +229,50 @@ func (a *App) describeMix(m savedMix, s *shelf) Mix {
 		}
 	}
 	var tracks []int
-	var locked []bool
 	for _, t := range m.Tracks {
 		if i, ok := s.index[t.Path]; ok {
-			tracks, locked = append(tracks, i), append(locked, t.Locked)
+			tracks = append(tracks, i)
 		}
 	}
-	if len(tracks) == 0 {
-		return out
+	var p plan.Plan
+	if len(tracks) > 0 {
+		p = plan.Arrange(a.planTracks(s, nil), tracks, a.planOptions(s, m.Options))
 	}
-	p := plan.Arrange(a.planTracks(s, nil), tracks, a.planOptions(s, m.Options))
 	out.Length = p.Length
-	for n, step := range p.Steps {
-		row := MatchRow{Track: s.rows[step.Index]}
+	n := 0 // in the plan, which only has the tracks that are there
+	for _, t := range m.Tracks {
+		if _, ok := s.index[t.Path]; !ok {
+			out.Steps = append(out.Steps, MixStep{Missing: true, Locked: t.Locked, Match: MatchRow{Track: a.missingRow(t.Path)}})
+			continue
+		}
+		step := p.Steps[n]
+		row := MatchRow{}
 		if n > 0 {
 			row = s.matchRow(step.Match)
 		}
-		out.Steps = append(out.Steps, MixStep{Match: row, Locked: locked[n], Start: step.Start,
+		row.Track = s.rows[step.Index]
+		out.Steps = append(out.Steps, MixStep{Match: row, Locked: t.Locked, Start: step.Start,
 			Played: math.Max(step.Played, 0), Drive: step.Drive})
+		n++
 	}
 	return out
+}
+
+// missingRow names a track that is not in the library now, as far as the database
+// still knows it.
+func (a *App) missingRow(path string) Row {
+	t := store.Track{File: store.File{Path: path}}
+	if a.store != nil {
+		var err error
+		if t.Title, t.Artist, err = a.store.Names(path); err != nil {
+			a.report("library-read", err)
+		}
+	}
+	if t.Title == "" {
+		t.Title = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
+	}
+	artist, title := library.Names(t)
+	return Row{Path: path, Artist: artist, Title: title}
 }
 
 // planTracks returns the tracks of the shelf, in the same order. Those in removed

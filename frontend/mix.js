@@ -94,6 +94,12 @@ function drawMakeButton() {
 // mixTracks is the mix as the app wants it back.
 const mixTracks = () => mix.steps.map(s => ({ path: s.match.track.path, locked: s.locked }));
 
+// present leaves out the tracks that are not in the library now.
+const present = steps => steps.filter(s => !s.missing);
+
+// before is the last step ahead of position n that can be played.
+const before = n => present(mix.steps.slice(0, n)).at(-1);
+
 const saveMix = (list, removed = mix.removed) => changeMix(() => app().ChangeMix(list, removed));
 
 function drawMix() {
@@ -102,10 +108,11 @@ function drawMix() {
   const now = JSON.stringify([mix, language, replacing]);
   if (now === mixDrawn) return; // keeps focus and scrolling steady
   mixDrawn = now;
-  const { steps, removed } = mix, some = steps.length > 0;
+  const { steps, removed } = mix, some = steps.length > 0, there = present(steps);
   if (!steps.some(s => s.match.track.path === replacing)) replacing = null;
 
-  $("mix-about").textContent = some ? text("mixAbout", steps.length, clock(mix.length)) : text("mixHint");
+  $("mix-about").textContent = some ? text("mixAbout", there.length, clock(mix.length)) +
+    (there.length < steps.length ? " · " + text("mixMissingCount", steps.length - there.length) : "") : text("mixHint");
   $("mix-short").hidden = !mix.short;
   $("mix-tools").hidden = !some && !removed.length;
   $("mix-lock-all").hidden = !some;
@@ -113,10 +120,10 @@ function drawMix() {
   setButton($("mix-lock-all"), allLocked ? "lock-open" : "lock", text(allLocked ? "unlockAll" : "lockAll"));
   $("mix-restore").hidden = !removed.length;
   setButton($("mix-restore"), "rotate-ccw", text("mixRestore", removed.length));
-  $("mix-curve-box").hidden = !some;
-  $("mix-curve").replaceChildren(...steps.map(curveBar));
-  $("mix-story-box").hidden = !some;
-  $("mix-story").replaceChildren(...mixStory(steps).map(line => element("p", line)));
+  $("mix-curve-box").hidden = !there.length;
+  $("mix-curve").replaceChildren(...there.map(curveBar));
+  $("mix-story-box").hidden = !there.length;
+  $("mix-story").replaceChildren(...mixStory(there).map(line => element("p", line)));
 
   mixFocus = mixFocus || focusedAction();
   $("mix-list").replaceChildren(...steps.map(mixRow));
@@ -187,7 +194,7 @@ function mixButton(action, name, label, onClick) {
 }
 
 function mixRow(step, n) {
-  const m = step.match, t = m.track, li = element("li", undefined,
+  const m = step.match, t = m.track, previous = before(n), li = element("li", undefined,
     "relative border-b border-base-300 not-[.playing]:even:bg-base-200 [&.playing]:bg-primary/15 [&.moving]:opacity-40 " +
     "[&.drop-before]:shadow-[inset_0_3px_var(--color-primary)] [&.drop-after]:shadow-[inset_0_-3px_var(--color-primary)]");
   li.dataset.path = t.path;
@@ -207,23 +214,29 @@ function mixRow(step, n) {
     moveTrack(n, to);
   });
 
-  const score = n ? scoreBadge(m.score, text("mixScoreTitle"), "h-9") : element("span");
+  const score = previous && !step.missing ? scoreBadge(m.score, text("mixScoreTitle"), "h-9") : element("span");
   const song = element("div"), name = element("p", undefined, "truncate"),
     about = element("p", undefined, "truncate text-base-content/70");
-  name.append(element("b", t.title, "font-semibold"), t.artist ? " " + t.artist : "", ...edgeBadges(t).flatMap(badge => [" ", badge]));
+  name.append(element("b", t.title, "font-semibold"), t.artist ? " " + t.artist : "", ...(step.missing ? [] : edgeBadges(t).flatMap(badge => [" ", badge])));
   name.title = fullName(t);
-  about.append(...keyLabel(t), " · ", n ? transition(m) : tempo(t) + " BPM");
-  if (n && m.shift) about.append(" · " + text(m.shift > 0 ? "semitoneUp" : "semitoneDown"));
-  about.title = about.textContent;
+  if (step.missing) {
+    about.append(text("mixMissing"));
+    about.title = text("mixMissingTitle");
+    song.classList.add("opacity-60");
+  } else {
+    about.append(...keyLabel(t), " · ", previous ? transition(m) : tempo(t) + " BPM");
+    if (previous && m.shift) about.append(" · " + text(m.shift > 0 ? "semitoneUp" : "semitoneDown"));
+    about.title = about.textContent;
+  }
   song.append(name, about);
 
-  const energy = element("div", text("energy"), "text-xs text-base-content/70 max-md:hidden");
-  energy.append(meter(t.energy, text("energyOf", Math.round(t.energy * 100))));
+  const energy = element("div", step.missing ? "" : text("energy"), "text-xs text-base-content/70 max-md:hidden");
+  if (!step.missing) energy.append(meter(t.energy, text("energyOf", Math.round(t.energy * 100))));
 
   const actions = element("div", undefined, "flex items-center gap-1.5"), play = playButton();
-  play.title = text(n ? "mixPlay" : "play");
+  play.title = text(previous ? "mixPlay" : "play");
   play.dataset.action = "play";
-  play.addEventListener("click", () => n ? playTracks([mix.steps[n - 1].match.track, t], 1) : playTracks([t], 0));
+  play.addEventListener("click", () => previous ? playTracks([previous.match.track, t], 1) : playTracks([t], 0));
   const lock = mixButton("lock", step.locked ? "lock" : "lock-open", text("mixLock"), () => {
     const list = mixTracks();
     list[n].locked = !list[n].locked;
@@ -235,11 +248,11 @@ function mixRow(step, n) {
     drawMix();
   });
   replace.setAttribute("aria-expanded", replacing === t.path);
-  actions.append(play, lock, replace,
-    mixButton("matches", "list-music", text("openMatches"), () => openMatches(t.path)),
+  const matches = mixButton("matches", "list-music", text("openMatches"), () => openMatches(t.path));
+  actions.append(...(step.missing ? [lock] : [play, lock, replace, matches]),
     mixButton("remove", "x", text("mixRemove"), () => saveMix(mixTracks().toSpliced(n, 1), [...mix.removed, t.path])));
 
-  line.append(grip, element("span", clock(step.start), "text-right text-base-content/70 tabular-nums max-md:hidden"), score, song, energy, actions);
+  line.append(grip, element("span", step.missing ? "" : clock(step.start), "text-right text-base-content/70 tabular-nums max-md:hidden"), score, song, energy, actions);
   li.append(line);
   return li;
 }
@@ -344,16 +357,17 @@ function choiceRow(c, t, n) {
   const li = element("li", undefined, "flex items-center gap-3 border-b border-base-300 py-1.5 last:border-0"),
     song = element("div", undefined, "min-w-0 flex-1"), about = element("p", undefined, "truncate text-base-content/70"),
     name = element("p", undefined, "truncate"), scores = element("div", undefined, "flex shrink-0 gap-1.5 text-xs");
-  if (n > 0) scores.append(scoreBadge(c.before, text("mixBefore"), "h-7 w-11"));
-  if (n < mix.steps.length - 1) scores.append(scoreBadge(c.after, text("mixAfter"), "h-7 w-11"));
+  const previous = before(n);
+  if (previous) scores.append(scoreBadge(c.before, text("mixBefore"), "h-7 w-11"));
+  if (present(mix.steps.slice(n + 1)).length) scores.append(scoreBadge(c.after, text("mixAfter"), "h-7 w-11"));
   name.append(element("b", t.title, "font-semibold"), t.artist ? " " + t.artist : "", ...edgeBadges(t).flatMap(badge => [" ", badge]));
   name.title = fullName(t);
   about.append(...keyLabel(t), " · " + tempo(t) + " BPM");
   song.append(name, about);
   const play = playButton(), choose = element("button", text("mixUse"), "btn btn-sm");
   play.classList.add("btn-sm");
-  play.title = text(n ? "mixPlay" : "play");
-  play.addEventListener("click", () => n ? playTracks([mix.steps[n - 1].match.track, t], 1) : playTracks([t], 0));
+  play.title = text(previous ? "mixPlay" : "play");
+  play.addEventListener("click", () => previous ? playTracks([previous.match.track, t], 1) : playTracks([t], 0));
   choose.addEventListener("click", () => {
     const list = mixTracks();
     list[n] = { path: t.path, locked: true }; // the user picked it, so a new plan keeps it

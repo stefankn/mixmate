@@ -39,9 +39,10 @@ func newApp(t *testing.T, database string, analyze library.Analyzer) *App {
 	return a
 }
 
+// choose adds a folder.
 func choose(a *App, folder string) {
 	a.pick = func(string) (string, error) { return folder, nil }
-	a.ChooseFolder()
+	a.AddFolder()
 }
 
 func waitFor(t *testing.T, a *App, what string, ok func(State) bool) State {
@@ -71,17 +72,17 @@ func TestChooseFolderAndReopen(t *testing.T) {
 	music := musicFolder(t, "a.mp3", "b.flac", "broken.wav", "notes.txt")
 
 	a := newApp(t, database, measure)
-	if s := a.State(); s.Folder != "" || s.Busy {
+	if s := a.State(); len(s.Folders) != 0 || s.Busy {
 		t.Fatalf("first launch: %+v", s)
 	}
 	choose(a, "") // closing the dialog changes nothing
-	if s := a.State(); s.Folder != "" {
-		t.Fatalf("got folder %q", s.Folder)
+	if s := a.State(); len(s.Folders) != 0 {
+		t.Fatalf("got folders %+v", s.Folders)
 	}
 	choose(a, music)
 	check := func(s State) {
 		t.Helper()
-		if s.Folder != music || len(s.Tracks) != 2 || len(s.Failures) != 1 || s.Problem.Code != "" || s.Halted {
+		if len(s.Folders) != 1 || s.Folders[0] != (Folder{Path: music, Name: filepath.Base(music), Tracks: 2}) || len(s.Tracks) != 2 || len(s.Failures) != 1 || s.Problem.Code != "" || s.Halted {
 			t.Errorf("got %+v", s)
 		}
 	}
@@ -127,16 +128,130 @@ func TestCancelAndContinue(t *testing.T) {
 	}
 }
 
-func TestFolderProblems(t *testing.T) {
-	a := newApp(t, filepath.Join(t.TempDir(), "library.db"), measure)
-	for folder, want := range map[string]string{
-		filepath.Join(t.TempDir(), "gone"): "folder-missing",
-		musicFolder(t, "notes.txt"):        "no-music",
-	} {
-		choose(a, folder)
-		if s := waitFor(t, a, "result", idle); s.Problem.Code != want {
-			t.Errorf("got %+v, want %q", s.Problem, want)
+func paths(s State) []string {
+	out := []string{}
+	for _, r := range s.Tracks {
+		out = append(out, r.Path)
+	}
+	return out
+}
+
+func TestSeveralFolders(t *testing.T) {
+	database := filepath.Join(t.TempDir(), "library.db")
+	pop, empty, gone := musicFolder(t, "a.mp3", "b.mp3"), musicFolder(t, "notes.txt"), filepath.Join(t.TempDir(), "gone")
+	inside := filepath.Join(pop, "inside")
+	if err := os.Mkdir(inside, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(inside, "c.mp3"), []byte("c"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	beside := pop + " 2" // its name starts with that of the other folder
+	if err := os.Mkdir(beside, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"d.mp3", "broken.mp3"} {
+		if err := os.WriteFile(filepath.Join(beside, name), []byte("d"), 0o644); err != nil {
+			t.Fatal(err)
 		}
+	}
+	a := newApp(t, database, measure)
+	for _, folder := range []string{gone, empty, pop, inside, beside, pop} { // the last one is already there
+		choose(a, folder)
+		waitFor(t, a, "result", idle)
+	}
+	check := func(a *App) {
+		t.Helper()
+		s := waitFor(t, a, "result", idle)
+		if len(s.Folders) != 5 || len(s.Tracks) != 4 || len(s.Failures) != 1 || s.Problem.Code != "" {
+			t.Fatalf("got %+v", s)
+		}
+		for i, want := range []struct {
+			path, problem string
+			tracks        int
+		}{{gone, "folder-missing", 0}, {empty, "no-music", 0}, {pop, "", 3}, {inside, "", 1}, {beside, "", 1}} {
+			if f := s.Folders[i]; f.Path != want.path || f.Problem.Code != want.problem || f.Tracks != want.tracks {
+				t.Errorf("got %+v, want %+v", f, want)
+			}
+		}
+	}
+	check(a)
+	a.close()
+	a = newApp(t, database, func(f store.File) (store.Track, error) {
+		t.Errorf("%s was analysed again", f.Path)
+		return measure(f)
+	})
+	check(a)
+
+	// Tracks that are also in another folder stay.
+	a.RemoveFolder(pop)
+	a.RemoveFolder(filepath.Join(pop, "unknown"))
+	s := a.State()
+	if want := []string{filepath.Join(beside, "d.mp3"), filepath.Join(inside, "c.mp3")}; len(s.Folders) != 4 || !slices.Equal(paths(s), want) || s.Busy {
+		t.Errorf("after removing a folder: %+v", s)
+	}
+	a.RemoveFolder(beside)
+	if s := a.State(); len(s.Failures) != 0 || len(s.Tracks) != 1 {
+		t.Errorf("after removing a folder with a damaged file: %+v", s)
+	}
+	choose(a, pop) // nothing is analysed again
+	if s := waitFor(t, a, "result", idle); len(s.Tracks) != 3 {
+		t.Errorf("after adding a folder again: %+v", s)
+	}
+	for _, folder := range []string{gone, empty, pop, inside} {
+		a.RemoveFolder(folder)
+	}
+	a.Scan()
+	if s := a.State(); len(s.Folders) != 0 || len(s.Tracks) != 0 || s.Busy {
+		t.Errorf("without folders: %+v", s)
+	}
+	a.close()
+	if s := newApp(t, database, measure).State(); len(s.Folders) != 0 {
+		t.Errorf("folders are back after a restart: %+v", s.Folders)
+	}
+}
+
+func TestRemoveFolderDuringAnalysis(t *testing.T) {
+	started, release := make(chan struct{}, 100), make(chan struct{})
+	a := newApp(t, filepath.Join(t.TempDir(), "library.db"), func(f store.File) (store.Track, error) {
+		started <- struct{}{}
+		<-release
+		return measure(f)
+	})
+	stays, goes := musicFolder(t, "a.mp3", "b.mp3"), musicFolder(t, "c.mp3", "d.mp3")
+	choose(a, stays)
+	<-started
+	go func() {
+		time.Sleep(50 * time.Millisecond)
+		close(release)
+	}()
+	choose(a, goes)
+	a.RemoveFolder(goes)
+	if s := waitFor(t, a, "result", idle); len(s.Folders) != 1 || len(s.Tracks) != 2 || s.Halted {
+		t.Errorf("got %+v", s)
+	}
+}
+
+// Version 0.1.0 had one folder.
+func TestFolderOfOldVersion(t *testing.T) {
+	database := filepath.Join(t.TempDir(), "library.db")
+	music := musicFolder(t, "a.mp3")
+	s, err := store.Open(database)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetSetting("folder", music); err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+	a := newApp(t, database, measure)
+	if s := waitFor(t, a, "result", idle); len(s.Folders) != 1 || s.Folders[0].Path != music || len(s.Tracks) != 1 {
+		t.Errorf("got %+v", s)
+	}
+	a.RemoveFolder(music)
+	a.close()
+	if s := newApp(t, database, measure).State(); len(s.Folders) != 0 {
+		t.Errorf("the old folder came back: %+v", s.Folders)
 	}
 }
 
@@ -257,8 +372,8 @@ func TestLanguage(t *testing.T) {
 	}
 	var title string
 	a.pick = func(s string) (string, error) { title = s; return "", nil }
-	a.ChooseFolder()
-	if title != "Kies je muziekmap" {
+	a.AddFolder()
+	if title != "Kies een map met muziek" {
 		t.Errorf("dialog title is %q", title)
 	}
 	a.close()

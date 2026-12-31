@@ -2,9 +2,12 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io/fs"
+	"maps"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -31,7 +34,8 @@ type App struct {
 
 	mu          sync.Mutex // guards the fields below
 	language    string
-	folder      string
+	folders     []string           // in the order they were added
+	trouble     map[string]Problem // folders that give no music, by path
 	busy        bool
 	done        int
 	total       int
@@ -55,6 +59,14 @@ type Problem struct {
 	Details string `json:"details"`
 }
 
+// Folder is a music folder in the library. All folders are used together.
+type Folder struct {
+	Path    string  `json:"path"`
+	Name    string  `json:"name"`
+	Tracks  int     `json:"tracks"`  // that are ready
+	Problem Problem `json:"problem"` // why it gives no music
+}
+
 // Failure is a file that was skipped. Reason is the name of a text too.
 type Failure struct {
 	Name    string `json:"name"`
@@ -71,8 +83,7 @@ type About struct {
 // State is everything the interface shows.
 type State struct {
 	Language string    `json:"language"`
-	Folder   string    `json:"folder"`
-	Name     string    `json:"name"` // of the folder
+	Folders  []Folder  `json:"folders"`
 	Busy     bool      `json:"busy"`
 	Done     int       `json:"done"`
 	Total    int       `json:"total"` // 0 while still looking for music
@@ -85,8 +96,8 @@ type State struct {
 // folderTitles are the languages of the app, with the title of the folder dialog:
 // the only text that the page doesn't show itself.
 var folderTitles = map[string]string{
-	"nl": "Kies je muziekmap",
-	"en": "Choose your music folder",
+	"nl": "Kies een map met muziek",
+	"en": "Choose a folder with music",
 }
 
 const defaultLanguage = "en"
@@ -98,7 +109,7 @@ func (a *App) open(database string) {
 		return
 	}
 	a.store = s
-	folder, err := s.Setting("folder")
+	folders, err := savedFolders(s)
 	language, err2 := s.Setting("language")
 	corrections, err3 := s.Corrections()
 	if err := errors.Join(err, err2, err3); err != nil {
@@ -111,9 +122,38 @@ func (a *App) open(database string) {
 		a.language = language
 	}
 	a.mu.Unlock()
-	if folder != "" {
-		a.start(folder)
+	if len(folders) > 0 {
+		a.control.Lock()
+		defer a.control.Unlock()
+		a.start(folders)
 	}
+}
+
+// savedFolders reads the folders. Versions up to 0.1.0 had one, in the setting
+// "folder".
+func savedFolders(s *store.Store) ([]string, error) {
+	saved, err := s.Setting("folders")
+	if err != nil {
+		return nil, err
+	}
+	if saved != "" {
+		var folders []string
+		err := json.Unmarshal([]byte(saved), &folders)
+		return folders, err
+	}
+	folder, err := s.Setting("folder")
+	if err != nil || folder == "" {
+		return nil, err
+	}
+	return []string{filepath.Clean(folder)}, nil
+}
+
+func (a *App) saveFolders(folders []string) error {
+	data, err := json.Marshal(folders)
+	if err != nil {
+		return err
+	}
+	return a.store.SetSetting("folders", string(data))
 }
 
 func (a *App) close() {
@@ -125,8 +165,8 @@ func (a *App) close() {
 	}
 }
 
-// ChooseFolder asks for a music folder and analyses it.
-func (a *App) ChooseFolder() {
+// AddFolder asks for a music folder, adds it to the library and analyses it.
+func (a *App) AddFolder() {
 	folder, err := a.pick(folderTitles[a.currentLanguage()])
 	if err != nil {
 		a.report("folder-dialog", err)
@@ -135,20 +175,79 @@ func (a *App) ChooseFolder() {
 	if folder == "" || a.store == nil {
 		return
 	}
-	if err := a.store.SetSetting("folder", folder); err != nil {
+	folder = filepath.Clean(folder)
+	a.control.Lock()
+	defer a.control.Unlock()
+	folders := a.currentFolders()
+	if !slices.Contains(folders, folder) {
+		folders = append(folders, folder)
+		if err := a.saveFolders(folders); err != nil {
+			a.report("folder-save", err)
+			return
+		}
+	}
+	a.start(folders)
+}
+
+// RemoveFolder takes a folder out of the library. What is known about its tracks
+// stays in the database, for when the folder is added again.
+func (a *App) RemoveFolder(path string) {
+	if a.store == nil {
+		return
+	}
+	a.control.Lock()
+	defer a.control.Unlock()
+	folders := a.currentFolders()
+	at := slices.Index(folders, path)
+	if at < 0 {
+		return
+	}
+	folders = slices.Delete(folders, at, at+1)
+	if err := a.saveFolders(folders); err != nil {
 		a.report("folder-save", err)
 		return
 	}
-	a.start(folder)
+	a.mu.Lock()
+	busy := a.busy
+	a.mu.Unlock()
+	a.halt()
+
+	a.mu.Lock()
+	a.folders = folders
+	gone := func(path string) bool {
+		return !slices.ContainsFunc(folders, func(f string) bool { return within(path, f) })
+	}
+	maps.DeleteFunc(a.tracks, func(path string, _ store.Track) bool { return gone(path) })
+	maps.DeleteFunc(a.failures, func(path string, _ Failure) bool { return gone(path) })
+	a.shelf = nil
+	if len(folders) == 0 {
+		a.busy, a.halted, a.problem = false, false, Problem{}
+	}
+	a.mu.Unlock()
+	a.emit()
+	if busy && len(folders) > 0 { // go on with the other folders
+		a.start(folders)
+	}
+}
+
+// within reports whether the file at path is somewhere inside folder.
+func within(path, folder string) bool {
+	separator := string(filepath.Separator)
+	return strings.HasPrefix(path, strings.TrimSuffix(folder, separator)+separator)
+}
+
+func (a *App) currentFolders() []string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return slices.Clone(a.folders)
 }
 
 // Scan looks for new and changed files again, or continues after Cancel.
 func (a *App) Scan() {
-	a.mu.Lock()
-	folder := a.folder
-	a.mu.Unlock()
-	if folder != "" && a.store != nil {
-		a.start(folder)
+	a.control.Lock()
+	defer a.control.Unlock()
+	if folders := a.currentFolders(); len(folders) > 0 && a.store != nil {
+		a.start(folders)
 	}
 }
 
@@ -191,10 +290,16 @@ func (a *App) State() State {
 	language := a.currentLanguage()
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	s := State{Language: language, Folder: a.folder, Busy: a.busy, Done: a.done, Total: a.total, Halted: a.halted,
+	s := State{Language: language, Folders: []Folder{}, Busy: a.busy, Done: a.done, Total: a.total, Halted: a.halted,
 		Problem: a.problem, Failures: []Failure{}}
-	if a.folder != "" {
-		s.Name = filepath.Base(a.folder)
+	for _, path := range a.folders {
+		f := Folder{Path: path, Name: filepath.Base(path), Problem: a.trouble[path]}
+		for p := range a.tracks {
+			if within(p, path) {
+				f.Tracks++
+			}
+		}
+		s.Folders = append(s.Folders, f)
 	}
 	for _, f := range a.failures {
 		s.Failures = append(s.Failures, f)
@@ -214,17 +319,14 @@ func (a *App) halt() {
 	}
 }
 
-func (a *App) start(folder string) {
-	a.control.Lock()
-	defer a.control.Unlock()
+// start looks for music in the folders and analyses what is new. The caller holds
+// control.
+func (a *App) start(folders []string) {
 	a.halt()
 
 	a.mu.Lock()
-	if folder != a.folder {
-		a.tracks, a.shelf = nil, nil
-	}
-	a.folder, a.busy, a.halted, a.done, a.total = folder, true, false, 0, 0
-	a.problem, a.failures = Problem{}, map[string]Failure{}
+	a.folders, a.busy, a.halted, a.done, a.total = folders, true, false, 0, 0
+	a.problem, a.trouble, a.failures = Problem{}, map[string]Problem{}, map[string]Failure{}
 	a.mu.Unlock()
 	a.emit()
 
@@ -234,7 +336,7 @@ func (a *App) start(folder string) {
 	go func() {
 		defer close(stopped)
 		defer cancel()
-		problem := a.run(ctx, folder)
+		problem := a.run(ctx, folders)
 		a.mu.Lock()
 		a.busy = false
 		a.halted = ctx.Err() != nil
@@ -244,15 +346,33 @@ func (a *App) start(folder string) {
 	}()
 }
 
-func (a *App) run(ctx context.Context, folder string) Problem {
-	files, err := library.Files(folder)
-	if err != nil {
-		code := "folder-closed"
-		if errors.Is(err, fs.ErrNotExist) {
-			code = "folder-missing"
+// findMusic lists the files in all folders. A folder inside another one counts
+// once, and a folder that can't be read does not stop the others.
+func findMusic(folders []string) ([]store.File, map[string]Problem) {
+	var files []store.File
+	trouble, seen := map[string]Problem{}, map[string]bool{}
+	for _, folder := range folders {
+		found, err := library.Files(folder)
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			trouble[folder] = Problem{"folder-missing", err.Error()}
+		case err != nil:
+			trouble[folder] = Problem{"folder-closed", err.Error()}
+		case len(found) == 0:
+			trouble[folder] = Problem{Code: "no-music"}
 		}
-		return Problem{code, err.Error()}
+		for _, f := range found {
+			if !seen[f.Path] {
+				seen[f.Path] = true
+				files = append(files, f)
+			}
+		}
 	}
+	return files, trouble
+}
+
+func (a *App) run(ctx context.Context, folders []string) Problem {
+	files, trouble := findMusic(folders)
 	stored, err := a.store.Tracks(embed.ModelName)
 	if err != nil {
 		return Problem{"library-read", err.Error()}
@@ -278,13 +398,10 @@ func (a *App) run(ctx context.Context, folder string) Problem {
 		return Problem{"library-read", err.Error()}
 	}
 	a.mu.Lock()
-	a.tracks, a.failures, a.total, a.shelf = tracks, failures, len(todo), nil
+	a.tracks, a.failures, a.trouble, a.total, a.shelf = tracks, failures, trouble, len(todo), nil
 	a.mu.Unlock()
 	a.emit()
 
-	if len(files) == 0 {
-		return Problem{Code: "no-music"}
-	}
 	if len(todo) == 0 || ctx.Err() != nil {
 		return Problem{}
 	}

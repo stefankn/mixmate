@@ -319,6 +319,15 @@ func (s *Store) Tracks(model string) ([]Track, error) {
 	return out, curves.Err()
 }
 
+// Names returns the title and artist of a track, empty if it is unknown.
+func (s *Store) Names(path string) (title, artist string, err error) {
+	err = s.db.QueryRow("SELECT title, artist FROM tracks WHERE path = ?", path).Scan(&title, &artist)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = nil
+	}
+	return title, artist, err
+}
+
 // Setting returns a saved setting, or an empty string.
 func (s *Store) Setting(name string) (string, error) {
 	var value string

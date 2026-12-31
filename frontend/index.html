@@ -12,7 +12,7 @@
   <img src="logo.svg" alt="Mixmate" class="mx-auto mb-6 size-20">
   <h1 class="text-3xl font-bold text-balance" data-text="welcomeTitle"></h1>
   <p class="mt-4 mb-7 text-base text-pretty text-base-content/70" data-text="welcomeText"></p>
-  <button class="btn btn-primary btn-lg [&_svg]:size-5" data-icon="folder-open" data-do="ChooseFolder" data-text="chooseFolder"></button>
+  <button class="btn btn-primary btn-lg [&_svg]:size-5" data-icon="folder-open" data-do="AddFolder" data-text="chooseFolder"></button>
   <div class="mt-10 flex justify-center gap-2"><label class="select select-sm w-auto shrink-0 [&>svg]:pointer-events-none [&>svg]:relative [&>svg]:z-1" data-icon="languages"><select data-language data-label="language"><option value="en">English</option><option value="nl">Nederlands</option></select></label><button class="btn btn-sm" data-icon="info" data-about data-text="about"></button></div>
 </main>
 
@@ -24,10 +24,11 @@
       <p class="flex gap-3 text-base-content/70">
         <span id="folder" class="truncate select-text"></span>
         <span id="summary" class="shrink-0"></span>
+        <button id="folder-trouble" class="link shrink-0 text-warning-content dark:text-warning" data-folders hidden></button>
       </p>
     </div>
     <button class="btn btn-sm" data-icon="refresh-cw" data-do="Scan" id="scan" data-title="scan"><span class="max-md:hidden" data-text="scan"></span></button>
-    <button class="btn btn-sm" data-icon="folder-open" data-do="ChooseFolder" data-title="changeFolder"><span class="max-md:hidden" data-text="changeFolder"></span></button>
+    <button class="btn btn-sm" data-icon="folder-open" data-folders data-title="folders"><span class="max-md:hidden" data-text="folders"></span></button>
     <label class="select select-sm w-auto shrink-0 [&>svg]:pointer-events-none [&>svg]:relative [&>svg]:z-1" data-icon="languages"><select data-language data-label="language"><option value="en">English</option><option value="nl">Nederlands</option></select></label>
     <button class="btn btn-sm" data-icon="info" data-about data-title="about"><span class="max-md:hidden" data-text="about"></span></button>
   </header>
@@ -175,6 +176,22 @@
   <summary id="failures-title" class="collapse-title min-h-0 px-5 py-3 text-sm text-base-content/70"></summary>
   <div class="collapse-content px-5"><ul class="max-h-[30vh] space-y-1 overflow-auto"></ul></div>
 </details>
+<dialog id="folders" class="modal" aria-labelledby="folders-title">
+  <div class="modal-box flex max-w-2xl flex-col gap-4">
+    <div class="flex items-start gap-4">
+      <div class="min-w-0 flex-1">
+        <h2 id="folders-title" class="text-xl font-bold" data-text="folders"></h2>
+        <p class="mt-1 text-pretty text-base-content/70" data-text="foldersAbout"></p>
+      </div>
+      <form method="dialog"><button class="btn btn-circle btn-ghost btn-sm" data-icon="x" data-label="close" data-title="close" autofocus></button></form>
+    </div>
+    <ul id="folder-list" class="min-h-0 overflow-auto border-y border-base-300"></ul>
+    <div class="flex items-center gap-4">
+      <button class="btn btn-primary btn-sm shrink-0" data-icon="folder-open" data-do="AddFolder" data-text="addFolder"></button>
+      <p id="folders-progress" class="min-w-0 text-base-content/70" role="status"></p>
+    </div>
+  </div>
+</dialog>
 <dialog id="about" class="modal" aria-labelledby="about-name">
   <div class="modal-box flex max-w-2xl flex-col gap-5">
     <div class="flex items-center gap-4">

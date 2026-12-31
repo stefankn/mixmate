@@ -4,21 +4,22 @@
 
 <h1 align="center">Mixmate</h1>
 
-<p align="center">Find the tracks in your music folder that fit together in a megamix.</p>
+<p align="center">Find the tracks in your music folders that fit together in a megamix.</p>
 
 <p align="center">
   <a href="https://github.com/stefankn/mixmate/actions/workflows/test.yml"><img src="https://github.com/stefankn/mixmate/actions/workflows/test.yml/badge.svg?branch=main" alt="Test workflow status"></a>
   <a href="https://github.com/stefankn/mixmate/actions/workflows/release.yml"><img src="https://github.com/stefankn/mixmate/actions/workflows/release.yml/badge.svg" alt="Release workflow status"></a>
 </p>
 
-Mixmate is a desktop app for Mac and Windows. It listens to every track in a folder and
-works out its tempo, key, energy and sound. Pick a track, and it shows which others fit
-with it. You make the mix itself in a program such as Ableton Live.
+Mixmate is a desktop app for Mac and Windows. It listens to every track in your
+music folders and works out its tempo, key, energy and sound. Pick a track, and it shows
+which others fit with it. You make the mix itself in a program such as Ableton Live.
 
 Your music stays on your computer and is never changed.
 
 ## What it does
 
+- **Folders:** uses the tracks from one or more folders together.
 - **Matches:** ranks the other tracks by sound, key, tempo and energy.
 - **Preview:** plays two tracks and switches between them, so you can hear if they fit.
 - **Plan a mix:** picks and orders tracks for a mix or megamix of the length you choose,

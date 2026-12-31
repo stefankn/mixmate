@@ -115,6 +115,72 @@ func TestMix(t *testing.T) {
 	}
 }
 
+// Tracks of a folder that is away stay in the mix.
+func TestMixWithMissingTracks(t *testing.T) {
+	analyze := func(f store.File) (store.Track, error) {
+		tr, _ := measure(f)
+		tr.Title = strings.TrimSuffix(tr.Title, ".mp3")
+		tr.Duration = 200
+		return tr, nil
+	}
+	a := newApp(t, filepath.Join(t.TempDir(), "library.db"), analyze)
+	stays, goes := musicFolder(t, "a.mp3", "b.mp3", "c.mp3", "same.mp3"), musicFolder(t, "x.mp3", "y.mp3", "z.mp3", "same.mp3")
+	for _, folder := range []string{stays, goes} {
+		choose(a, folder)
+		waitFor(t, a, "result", idle)
+	}
+	in := func(folder, name string) string { return filepath.Join(folder, name+".mp3") }
+	first := []MixTrack{{in(goes, "x"), false}, {in(stays, "a"), false}, {in(goes, "same"), true}, {in(stays, "b"), true}}
+	if _, err := a.ChangeMix(first, []string{in(goes, "z"), in(stays, "c")}); err != nil {
+		t.Fatal(err)
+	}
+	a.RemoveFolder(goes)
+
+	m := a.Mix()
+	if !slices.Equal(mixTracks(m), first) || len(m.Removed) != 1 {
+		t.Fatalf("got %+v", m)
+	}
+	x, second, same, last := m.Steps[0], m.Steps[1], m.Steps[2], m.Steps[3]
+	if !x.Missing || x.Match.Track.Title != "x" || x.Match.Track.Artist != "A" || second.Missing || second.Start != 0 ||
+		!same.Missing || last.Missing || last.Start == 0 || last.Match.Score == 0 || last.Match.Track.Title != "b" {
+		t.Errorf("got %+v", m.Steps)
+	}
+
+	// Another version of a missing song may be added, and the mix can still be changed
+	// when the missing one is back.
+	changed := append(slices.Clone(first), MixTrack{in(stays, "same"), false})
+	if _, err := a.ChangeMix(changed, []string{in(stays, "c")}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.ChangeMix(append(slices.Clone(changed), first[0]), nil); err != errMixTracks {
+		t.Errorf("accepted a missing track twice: %v", err)
+	}
+	if _, err := a.ChangeMix(append(slices.Clone(changed), MixTrack{in(goes, "y"), false}), nil); err != errMixTracks {
+		t.Errorf("accepted a new track that is missing: %v", err)
+	}
+	choose(a, goes)
+	waitFor(t, a, "result", idle)
+	if m = a.Mix(); len(m.Removed) != 2 || slices.ContainsFunc(m.Steps, func(s MixStep) bool { return s.Missing }) {
+		t.Errorf("after adding the folder again: %+v", m)
+	}
+	if _, err := a.ChangeMix(changed[1:], nil); err != nil {
+		t.Errorf("can't change a mix with two versions of a song: %v", err)
+	}
+
+	// A new plan keeps a locked track that is missing, and drops the others.
+	if _, err := a.ChangeMix(first, nil); err != nil {
+		t.Fatal(err)
+	}
+	a.RemoveFolder(goes)
+	m, err := a.MakeMix(MixOptions{Minutes: 10, Part: 90})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := mixPaths(m); !slices.Contains(got, in(goes, "same")) || slices.Contains(got, in(goes, "x")) || !slices.Contains(got, in(stays, "b")) {
+		t.Errorf("got %v", got)
+	}
+}
+
 // Both languages must have the same texts, and the page may only use those.
 func TestTexts(t *testing.T) {
 	read := func(name string) string {
