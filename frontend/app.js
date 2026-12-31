@@ -202,6 +202,18 @@ function drawFolders(folders) {
   });
 }
 
+// drawUpdate shows the links to a newer version, if there is one.
+function drawUpdate(update) {
+  for (const link of document.querySelectorAll("[data-update]")) {
+    link.hidden = !update.version;
+    if (link.hidden) continue;
+    link.href = update.url;
+    link.title = text("updateTitle");
+    link.querySelector("span").textContent = text("update", update.version);
+    link.setAttribute("aria-label", text("update", update.version));
+  }
+}
+
 function show(s) {
   if (s.language !== language) {
     setLanguage(s.language);
@@ -214,6 +226,7 @@ function show(s) {
   project = s.project;
   projects = s.projects;
   drawProjects();
+  drawUpdate(s.update);
   showScreen();
   const some = s.folders.length > 0, trouble = s.folders.filter(f => f.problem.code);
   $("name").textContent = $("name").title = s.name;
@@ -301,7 +314,7 @@ for (const b of document.querySelectorAll("[data-close]"))
   b.addEventListener("click", () => b.closest("dialog").close());
 
 // Links open in the browser; in the app they would replace the page.
-$("about").addEventListener("click", e => {
+document.addEventListener("click", e => {
   const link = e.target.closest("a[href]");
   if (!link) return;
   e.preventDefault();

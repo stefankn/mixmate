@@ -21,6 +21,7 @@ import (
 
 	model "github.com/stefankn/mixmate/internal/embed"
 	"github.com/stefankn/mixmate/internal/library"
+	"github.com/stefankn/mixmate/internal/update"
 )
 
 //go:embed all:frontend
@@ -51,6 +52,8 @@ func main() {
 	if window.Maximised {
 		state = options.Maximised
 	}
+	watching, stopWatching := context.WithCancel(context.Background())
+	defer stopWatching()
 	err = wails.Run(&options.App{
 		Title:     "Mixmate",
 		Width:     window.Width,
@@ -68,13 +71,19 @@ func main() {
 				return runtime.OpenDirectoryDialog(ctx, runtime.OpenDialogOptions{Title: title})
 			}
 			app.open(database)
+			go app.watchUpdates(watching, func(ctx context.Context) (update.Release, error) {
+				return update.Latest(ctx, update.API, app.about.Version)
+			}, updateInterval)
 		},
 		OnBeforeClose: func(ctx context.Context) (prevent bool) {
 			app.saveWindow(ctx)
 			return false
 		},
-		OnShutdown: func(context.Context) { app.close() },
-		Bind:       []any{app},
+		OnShutdown: func(context.Context) {
+			stopWatching()
+			app.close()
+		},
+		Bind: []any{app},
 		// A preview starts after its file has loaded, which no longer counts as
 		// a response to the click.
 		Mac: &mac.Options{Preferences: &mac.Preferences{EnableAutoplayWithoutUserAction: mac.Enabled}},

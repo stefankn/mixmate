@@ -29,6 +29,8 @@ and findings here; keep the plan in line with them.
   Stefan checked the window with folders.
 - Extra, requested by Stefan on 31 December 2026: projects. Built; Stefan still has to try
   the screen and see how it looks.
+- Extra, requested by Stefan on 31 December 2026: show that a newer version is available.
+  Built; Stefan still has to see how it looks.
 
 ## Commands
 
@@ -120,6 +122,11 @@ just reference          # spectrograms, embeddings, tempo and key from Essentia
 - **The About window** gets its version from `wails.json`, which is embedded; 0.0.0 shows
   as "Test version". Its links open in the browser through Wails. "All licences" is
   hidden during development, because only packages have `licenses.txt`.
+- **The app shows when a newer version is available** (`updates.go`, `internal/update`): a
+  badge in the header and a link in the About window, which open the release page. It asks
+  GitHub at the start and once a day. A failure only goes to the log. It installs nothing,
+  and Stefan agreed that there is no setting to turn it off. Test versions never look; to
+  try it, build with an old version such as 0.1.0 in `wails.json` and change that back.
 - **Every package contains `licenses.txt`**, made by `tools/package`, in `assets/` next to
   the model; the Windows zip also has it next to the app. The model may only
   be shared unchanged, with credit and non-commercially: its website says CC BY-NC-SA

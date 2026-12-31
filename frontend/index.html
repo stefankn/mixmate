@@ -14,6 +14,7 @@
   <p class="mt-4 mb-7 text-base text-pretty text-base-content/70" data-text="welcomeText"></p>
   <button class="btn btn-primary btn-lg [&_svg]:size-5" data-icon="folder-open" data-do="AddFolder" data-text="chooseFolder"></button>
   <div class="mt-10 flex justify-center gap-2"><label class="select select-sm w-auto shrink-0 [&>svg]:pointer-events-none [&>svg]:relative [&>svg]:z-1" data-icon="languages"><select data-language data-label="language"><option value="en">English</option><option value="nl">Nederlands</option></select></label><button class="btn btn-sm" data-icon="info" data-about data-text="about"></button></div>
+  <p class="mt-4"><a class="badge badge-soft badge-primary shrink-0 cursor-pointer whitespace-nowrap" data-icon="download" data-update hidden><span></span></a></p>
 </main>
 
 <div id="projects" class="flex min-h-0 flex-1 flex-col aria-busy:opacity-60" hidden>
@@ -22,6 +23,7 @@
     <h1 class="min-w-0 flex-1 truncate text-xl font-bold" data-text="projects"></h1>
     <button class="btn btn-primary btn-sm" data-icon="plus" id="project-new" data-title="newProjectTitle"><span data-text="newProject"></span></button>
     <label class="select select-sm w-auto shrink-0 [&>svg]:pointer-events-none [&>svg]:relative [&>svg]:z-1" data-icon="languages"><select data-language data-label="language"><option value="en">English</option><option value="nl">Nederlands</option></select></label>
+    <a class="badge badge-soft badge-primary shrink-0 cursor-pointer whitespace-nowrap" data-icon="download" data-update hidden><span class="max-md:hidden"></span></a>
     <button class="btn btn-sm" data-icon="info" data-about data-title="about"><span class="max-md:hidden" data-text="about"></span></button>
   </header>
   <ul id="project-list" class="flex-1 overflow-auto border-t border-base-300"></ul>
@@ -45,6 +47,7 @@
     <button class="btn btn-sm" data-icon="refresh-cw" data-do="Scan" id="scan" data-title="scan"><span class="max-md:hidden" data-text="scan"></span></button>
     <button class="btn btn-sm" data-icon="folder-open" data-folders data-title="folders"><span class="max-md:hidden" data-text="folders"></span></button>
     <label class="select select-sm w-auto shrink-0 [&>svg]:pointer-events-none [&>svg]:relative [&>svg]:z-1" data-icon="languages"><select data-language data-label="language"><option value="en">English</option><option value="nl">Nederlands</option></select></label>
+    <a class="badge badge-soft badge-primary shrink-0 cursor-pointer whitespace-nowrap" data-icon="download" data-update hidden><span class="max-md:hidden"></span></a>
     <button class="btn btn-sm" data-icon="info" data-about data-title="about"><span class="max-md:hidden" data-text="about"></span></button>
   </header>
 
@@ -239,6 +242,7 @@
       <div class="min-w-0 flex-1">
         <h2 id="about-name" class="text-xl font-bold">Mixmate</h2>
         <p id="about-version" class="text-base-content/70 select-text"></p>
+        <a class="link" data-update hidden><span></span></a>
       </div>
       <form method="dialog" class="self-start"><button class="btn btn-circle btn-ghost btn-sm" data-icon="x" data-label="close" data-title="close" autofocus></button></form>
     </div>

@@ -15,7 +15,8 @@ Mixmate is a desktop app for Mac and Windows. It listens to every track in your
 music folders and works out its tempo, key, energy and sound. Pick a track, and it shows
 which others fit with it. You make the mix itself in a program such as Ableton Live.
 
-Your music stays on your computer and is never changed.
+Your music stays on your computer and is never changed. The app only uses the internet to
+ask GitHub, at the start and once a day, if there is a newer version.
 
 ## What it does
 

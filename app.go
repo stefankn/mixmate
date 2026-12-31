@@ -14,6 +14,7 @@ import (
 	"github.com/stefankn/mixmate/internal/embed"
 	"github.com/stefankn/mixmate/internal/library"
 	"github.com/stefankn/mixmate/internal/store"
+	"github.com/stefankn/mixmate/internal/update"
 )
 
 // App is what the interface can call: its exported methods. It knows nothing
@@ -31,7 +32,8 @@ type App struct {
 	stop    context.CancelFunc
 	stopped chan struct{} // closed when the analysis has ended
 
-	mu          sync.Mutex // guards the fields below
+	mu          sync.Mutex     // guards the fields below
+	update      update.Release // a newer version, empty if there is none
 	language    string
 	project     int64              // the open one, 0 if there is none
 	name        string             // of the project
@@ -83,18 +85,19 @@ type About struct {
 
 // State is everything the interface shows.
 type State struct {
-	Language string    `json:"language"`
-	Project  int64     `json:"project"`  // the open one, 0 if there is none
-	Name     string    `json:"name"`     // of the open project
-	Projects []Project `json:"projects"` // the one opened last first
-	Folders  []Folder  `json:"folders"`
-	Busy     bool      `json:"busy"`
-	Done     int       `json:"done"`
-	Total    int       `json:"total"` // 0 while still looking for music
-	Halted   bool      `json:"halted"`
-	Problem  Problem   `json:"problem"`
-	Failures []Failure `json:"failures"`
-	Tracks   []Row     `json:"tracks"`
+	Language string         `json:"language"`
+	Project  int64          `json:"project"`  // the open one, 0 if there is none
+	Name     string         `json:"name"`     // of the open project
+	Projects []Project      `json:"projects"` // the one opened last first
+	Folders  []Folder       `json:"folders"`
+	Busy     bool           `json:"busy"`
+	Done     int            `json:"done"`
+	Total    int            `json:"total"` // 0 while still looking for music
+	Halted   bool           `json:"halted"`
+	Problem  Problem        `json:"problem"`
+	Failures []Failure      `json:"failures"`
+	Tracks   []Row          `json:"tracks"`
+	Update   update.Release `json:"update"` // a newer version, empty if there is none
 }
 
 // folderTitles are the languages of the app, with the title of the folder dialog:
@@ -288,7 +291,7 @@ func (a *App) State() State {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	s := State{Language: language, Project: a.project, Name: a.name, Projects: []Project{}, Folders: []Folder{},
-		Busy: a.busy, Done: a.done, Total: a.total, Halted: a.halted, Problem: a.problem, Failures: []Failure{}}
+		Busy: a.busy, Done: a.done, Total: a.total, Halted: a.halted, Problem: a.problem, Failures: []Failure{}, Update: a.update}
 	if err != nil && s.Problem.Code == "" {
 		s.Problem = Problem{"library-read", err.Error()}
 	}
